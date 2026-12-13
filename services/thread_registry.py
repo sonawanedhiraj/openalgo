@@ -356,6 +356,33 @@ CATALOG: tuple[ThreadSpec, ...] = (
         tier=TIER_PROTECTED,
     ),
     ThreadSpec(
+        thread_name="redbar-put-monitor",
+        label="Red Bar put monitor",
+        group=GROUP_LOOP,
+        owner="services/redbar_put_service.py",
+        description=(
+            "Risk loop for held Red Bar puts: ONE batched quote per cycle for each "
+            "held put and its stock; applies the stock stop (first-candle high), the "
+            "2R target and the breakeven move, and sells the put on a fire. Alive "
+            "only while a put is held (09:25-15:14 IST), so 'not started' is normal."
+        ),
+        # declared at the clamp MAX of REDBAR_POLL_INTERVAL_S (2-60s)
+        cadence_sec=60,
+        window="09:25 - 15:14 IST",
+        tier=TIER_GUARDED,
+    ),
+    ThreadSpec(
+        thread_name="redbar-put-boot",
+        label="Red Bar put boot catch-up",
+        group=GROUP_BOOT,
+        owner="services/redbar_put_service.py",
+        description=(
+            "One-shot after boot: arms (and rehydrates today's held puts into the "
+            "monitor) if booted 09:20:20-15:14, or flattens if booted 15:14-15:25."
+        ),
+        tier=TIER_PROTECTED,
+    ),
+    ThreadSpec(
         thread_name="cas-auction-reversal-monitor",
         label="CAS auction reversal monitor",
         group=GROUP_LOOP,

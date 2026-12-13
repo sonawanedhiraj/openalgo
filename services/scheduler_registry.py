@@ -107,6 +107,7 @@ _IPB = "strategy:intraday_pullback_top2"
 _SE = "strategy:simplified_engine"
 _CAS = "strategy:cas_320_expiry_straddle"
 _CAR = "strategy:cas_auction_reversal"
+_RBP = "strategy:redbar_put"
 _FEED = "data_feed"
 _REPORTS = "reports"
 _SANDBOX = "sandbox"
@@ -114,6 +115,75 @@ _PY = "python_strategy_host"
 
 
 CATALOG: tuple[JobSpec, ...] = (
+    # ---- redbar_put (Red Bar S1 via ITM puts) ----------------------------
+    JobSpec(
+        job_id="redbar_daily_reset",
+        label="Daily reset",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="09:00 mon-fri",
+        description="Clears the per-day Red Bar state (first candles, qualifiers, positions).",
+        tier=TIER_PROTECTED,
+        safety_note="Without the reset yesterday's qualifiers would read as today's.",
+    ),
+    JobSpec(
+        job_id="redbar_arm",
+        label="Arm (09:20 day verdict)",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="09:20:20 mon-fri",
+        description=(
+            "Reads every F&O stock's first 5-minute candle (aggregator, history API "
+            "fallback): red-share and NIFTY-oversold day filters, the monthly stop, "
+            "the qualifier list; rehydrates today's held puts after a restart."
+        ),
+        tier=TIER_GUARDED,
+    ),
+    JobSpec(
+        job_id="redbar_scan",
+        label="Signal scan (every 5 min)",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="every 5 min at :20s, 09:25:20-14:30:20 mon-fri",
+        description=(
+            "First closed 5m bar of a qualifier that closes below the first-candle "
+            "POB level -> BUY the ITM put (earliest max_trades per day; the rest "
+            "journalled as skipped)."
+        ),
+        tier=TIER_GUARDED,
+    ),
+    JobSpec(
+        job_id="redbar_flatten",
+        label="Flatten (15:14)",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="15:14 mon-fri",
+        description="Sells every put still held (the stock stops trading at 15:15).",
+        tier=TIER_PROTECTED,
+        safety_note="The only planned exit for a put whose stop/target never fired.",
+    ),
+    JobSpec(
+        job_id="redbar_flatten_retry",
+        label="Flatten retry",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="15:16 mon-fri",
+        description="Re-runs the flatten for anything still held (idempotent).",
+        tier=TIER_PROTECTED,
+        safety_note="Backstop before the broker's ~15:26 F&O MIS auto square-off.",
+    ),
+    JobSpec(
+        job_id="redbar_eod_summary",
+        label="EOD summary",
+        group=_RBP,
+        scheduler=SCHED_SHARED,
+        schedule="15:35 mon-fri",
+        description=(
+            "Reconciles pending fills, writes the day digest (net P&L, quote-vs-fill "
+            "slippage, stock-short shadow) + Telegram."
+        ),
+        tier=TIER_FREE,
+    ),
     # ---- cas_auction_reversal (issue #752) -------------------------------
     JobSpec(
         job_id="cas_ar_daily_reset",

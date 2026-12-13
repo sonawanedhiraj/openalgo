@@ -2171,6 +2171,40 @@ routing seam), `test/test_cas_auction_reversal_config.py`,
 `test/test_holdings_mode_routing.py`, and
 `frontend/src/pages/strategies-dashboard/__tests__/CasAuctionReversalCard.test.tsx`.
 
+**Sandbox measurement strategy**: [`strategies/redbar_put/`](strategies/redbar_put/)
+— **Red Bar setup 1 on F&O stocks, shorted by buying 1 lot of the ITM put**
+(Dr. Devendra Pratap Singh's "Advanced Red Bar" video; backtest `backtest/redbar_fno`).
+`RedbarPutService` (`services/redbar_put_service.py`) runs these jobs:
+- **09:20:20 arm:** the first 5m candle of every F&O stock from the scanner
+  aggregator (`ScannerService.get_today_bars`, history API below 50% coverage).
+  The day trades only if ≥ `min_red_share` of the universe opened red, NIFTY is
+  not oversold and the month's real net is above −`monthly_stop_inr`
+  (verdict → `redbar_days`). Qualifier: red body ≤ −`min_body_pct`%.
+- **Every 5 min 09:25:20–14:30:20 scan:** a qualifier's first closed 5m bar
+  below `c1_low + pob_frac × range` signals. The earliest `max_trades` buy the
+  ITM put (`pick_itm_put` = open15's `pick_contract` + `itm_steps` strikes up,
+  expiry ≥ `min_days_to_expiry`); the rest are journalled `status='skipped'`
+  with the reason. A put with OI < `min_oi_lots` (Zerodha's 500-lot MIS rule,
+  #595) is skipped.
+- **`redbar-put-monitor` thread:** stop at the stock's first-candle high, 2R
+  target, breakeven after 1R — all read from the STOCK LTP.
+- **15:14 flatten** (retry 15:16; stocks stop trading at 15:15), **15:35 summary.**
+
+Rules, each load-bearing: the decision quotes (`entry_quote`/`exit_quote`) are
+stored apart from the broker fills — the backtest priced puts with Black-Scholes
+and the first real-fill check found it ~₹1,180/trade optimistic, so `fill −
+quote` is what this deployment measures. An ACK is not a fill (#626); a refused
+entry is `fill='paper'`; an affirmatively flat book sends no SELL, an unreadable
+one still sells (#497). A restart rehydrates today's rows (#624: no symbol is
+re-decided). The stock-short counterfactual is journalled per trade (numbers
+only). Mode = the `/strategies` toggle (`resolve_order_mode`), default sandbox,
+no env flag. Config: single-row `redbar_config` (UI → `REDBAR_*` env seed →
+default) via the Settings card on `/strategies/redbar_put`.
+API: `/redbar_put/api/{status,config,trades,days,pause,resume}`.
+Pre-registered live gate: `strategies/redbar_put/PLAN.md`.
+Tests: `test/test_redbar_put_service.py`, `test/test_redbar_put_blueprint.py`,
+`frontend/src/pages/strategies-dashboard/__tests__/RedbarPutCard.test.tsx`.
+
 ## Data freshness validation (sector_follow_cap5_vol)
 
 A durable guard against the class of failure that produced the 2026-05-29→06-10
