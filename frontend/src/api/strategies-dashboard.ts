@@ -881,3 +881,109 @@ export async function saveCasArConfig(
   )
   return res.data.data
 }
+
+// ---------------------------------------------------------------------------
+// redbar_put — Red Bar S1 via ITM puts: Settings card + today
+// ---------------------------------------------------------------------------
+
+export interface RedbarConfig {
+  min_body_pct: number
+  min_red_share: number
+  pob_frac: number
+  rr_target: number
+  be_at_r: number
+  max_trades: number
+  lots: number
+  monthly_stop_inr: number
+  oversold_pct: number
+  min_days_to_expiry: number
+  itm_steps: number
+  min_oi_lots: number
+  poll_interval_s: number
+}
+
+export type RedbarSource = 'ui' | 'env' | 'default'
+
+export interface RedbarConfigResponse {
+  defaults: RedbarConfig
+  bounds: Record<keyof RedbarConfig, { min: number; max: number; integer: boolean }>
+  override:
+    | (Partial<RedbarConfig> & { updated_at?: string | null; updated_by?: string | null })
+    | null
+  effective: RedbarConfig
+  sources: Record<keyof RedbarConfig, RedbarSource>
+  applies_at: string
+  day_config?: RedbarConfig | null
+}
+
+export interface RedbarQualifier {
+  symbol: string
+  body_pct: number
+  c1_high: number
+  c1_low: number
+  level: number
+  signalled: boolean
+}
+
+export interface RedbarPosition {
+  row_id: number | null
+  symbol: string
+  opt_symbol: string
+  qty: number
+  status: string
+  entry_price: number | null
+  stock_entry: number
+  stock_stop: number
+  stock_target: number
+  be_armed: boolean
+  stock_ltp?: number | null
+  opt_ltp?: number | null
+}
+
+export interface RedbarStatus {
+  strategy: string
+  trade_date: string | null
+  mode: string
+  armed: boolean
+  manual_pause: boolean
+  config: RedbarConfig
+  universe: number
+  candles: number
+  red_share: number | null
+  regime: { dist20_pct: number | null; ret5_pct: number | null; oversold: boolean } | null
+  month_net_before: number | null
+  month_stopped: boolean
+  tradeable: boolean
+  skip_reason: string | null
+  attempts: number
+  qualifiers: RedbarQualifier[]
+  positions: RedbarPosition[]
+  skipped: { symbol: string; reason: string }[]
+  polls: number
+  last_poll_at: string | null
+  schedule: Record<string, string>
+}
+
+const REDBAR_BASE = '/redbar_put/api'
+
+export async function getRedbarStatus(): Promise<RedbarStatus> {
+  const res = await webClient.get<{ status: string; data: RedbarStatus }>(`${REDBAR_BASE}/status`)
+  return res.data.data
+}
+
+export async function getRedbarConfig(): Promise<RedbarConfigResponse> {
+  const res = await webClient.get<{ status: string; data: RedbarConfigResponse }>(
+    `${REDBAR_BASE}/config`
+  )
+  return res.data.data
+}
+
+export async function saveRedbarConfig(
+  values: Partial<Record<keyof RedbarConfig, number | null>>
+): Promise<RedbarConfigResponse> {
+  const res = await webClient.post<{ status: string; data: RedbarConfigResponse }>(
+    `${REDBAR_BASE}/config`,
+    values
+  )
+  return res.data.data
+}

@@ -90,6 +90,7 @@ from blueprints.react_app import (  # Import React frontend blueprint
     react_bp,
     serve_react_app,
 )
+from blueprints.redbar_put import redbar_put_bp  # redbar_put control/observability
 from blueprints.sandbox import sandbox_bp  # Import the sandbox blueprint
 from blueprints.scanner_api import scanner_api_bp  # In-house scanner browser API (Tier 1)
 from blueprints.search import search_bp
@@ -321,6 +322,7 @@ def create_app(testing: bool = False):
     app.register_blueprint(futures_follow_bp)  # futures_follow_cap50 observability/control
     app.register_blueprint(cas_straddle_bp)  # cas_320_expiry_straddle control/config (#740)
     app.register_blueprint(cas_auction_reversal_bp)  # cas_auction_reversal (#752)
+    app.register_blueprint(redbar_put_bp)  # redbar_put (Red Bar S1 via ITM puts)
     app.register_blueprint(intraday_pullback_bp)  # intraday_pullback_top2 control/observability
     app.register_blueprint(open15_bp)  # open15_vol_breakout control/observability
     app.register_blueprint(mode_status_bp)  # Stage-0 mode resolver status endpoint
@@ -1050,6 +1052,18 @@ def setup_environment(app):
                 logger.debug("CAS auction reversal service initialized")
             except Exception as e:
                 logger.error(f"Failed to initialize CAS auction reversal service: {e}")
+
+            # redbar_put — Red Bar setup 1 on F&O stocks, shorted by buying ITM
+            # puts (09:20 day verdict, 5-minute signal scan, stock-based stop /
+            # 2R target / breakeven, 15:14 flatten). Unconditional: no env flag;
+            # sandbox by default, the /strategies toggle is the only way live.
+            try:
+                from services.redbar_put_service import init_redbar_put_service
+
+                init_redbar_put_service(app=app)
+                logger.debug("Red Bar put service initialized")
+            except Exception as e:
+                logger.error(f"Failed to initialize Red Bar put service: {e}")
 
             # Scanner-vs-Chartink EOD comparison (retires the Cowork-side
             # "scanner-vs-chartink-daily-comparison" scheduled task). Registers a
