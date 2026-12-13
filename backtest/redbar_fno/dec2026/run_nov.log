@@ -1,0 +1,50 @@
+[2026-12-13 10:50:21,745] INFO in httpx_client: Running in integrated mode - HTTP/2 enabled for optimal performance
+[2026-12-13 10:50:21,745] INFO in httpx_client: Created HTTP client with automatic protocol negotiation (HTTP/2 preferred, HTTP/1.1 fallback)
+profile 200 {"status":"success","data":{"user_id":"VU3790","user_type":"individual/ind_with_
+universe 210 equity tokens 209 put contracts 15654 expiries [datetime.date(2026, 12, 29), datetime.date(2027, 1, 25), datetime.date(2027, 2, 23)]
+            dist20  ret5  oversold
+ts
+2026-11-20    5.27  0.85     False
+2026-11-23    5.76  2.61     False
+2026-11-25    3.36  0.23     False
+2026-11-26    4.62  1.70     False
+2026-11-27    4.21  2.60     False
+2026-11-30    2.54  0.36     False
+stocks 30 210
+stocks 60 210
+stocks 90 210
+stocks 120 210
+stocks 150 210
+stocks 180 210
+stocks 210 210
+
+day filter:
+             mkt_red_share  oversold
+2026-11-20       0.387560     False
+2026-11-23       0.679426     False
+2026-11-25       0.519231     False
+2026-11-26       0.478469     False
+2026-11-27       0.267943     False
+2026-11-30       0.425837     False
+
+signals all 536, quality 82, after max5/day + oversold skip 10
+no expiry IREDA 2026-11-23
+      date     symbol                t_in    entry       sl reason  stock_exit                 option  lot  opt_in  opt_out    gross  net_0.5pct  net_1pct  net_2pct  taken
+2026-11-23  APLAPOLLO 2026-11-23 09:24:00  1909.50  2006.40    tgt     1715.70   APLAPOLLO26DEC1920PE  350   91.50   202.00  38675.0     37982.0   37469.0   36443.0   True
+2026-11-23  UNIONBANK 2026-11-23 09:24:00   212.85   219.72   time      208.15    UNIONBANK26DEC215PE 4425    8.80    11.55  12169.0     11566.0   11116.0   10216.0   True
+2026-11-23       VEDL 2026-11-23 09:24:00   234.64   239.51   time      235.42         VEDL26DEC240PE 1150   13.24    11.86  -1587.0     -1810.0   -1954.0   -2242.0   True
+2026-11-23       SAIL 2026-11-23 09:24:00   162.35   165.48   time      162.21         SAIL26DEC165PE 4700    6.94     8.86   9024.0      8519.0    8148.0    7406.0   True
+2026-11-25 NATIONALUM 2026-11-25 09:24:00   287.00   296.50   time      287.00   NATIONALUM26DEC290PE 1875   13.70    13.60   -187.0      -547.0    -803.0   -1314.0   True
+2026-11-25 LAURUSLABS 2026-11-25 09:24:00  2380.60  2450.00     sl     2450.00  LAURUSLABS26DEC2400PE  425   91.00    61.35 -12601.0    -13038.0  -13361.0  -14009.0   True
+2026-11-25        MCX 2026-11-25 09:24:00  3490.30  3629.00   time     3552.50         MCX26DEC3550PE  225  180.05   144.35  -8033.0     -8521.0   -8886.0   -9616.0   True
+2026-11-25        KEI 2026-11-25 09:24:00  3760.00  3847.00   time     3654.00         KEI26DEC3900PE  175  210.05   290.55  14088.0     13499.0   13061.0   12186.0   True
+2026-11-25 POWERINDIA 2026-11-25 09:24:00 29530.00 30350.00   time    29720.00 POWERINDIA26DEC30000PE   25 1526.20  1497.90   -707.0     -1216.0   -1594.0   -2349.0   True
+
+DAILY (1 lot/trade):
+              gross  net_0.5pct  net_1pct  net_2pct  trades
+date
+2026-11-23  58281.0     56257.0   54779.0   51823.0       4
+2026-11-25  -7440.0     -9823.0  -11583.0  -15102.0       5
+
+NOV 20-30 2026 TOTAL: trades 9, win 44%, gross 50,841, net@0.5% 46,434, net@1% 43,196, net@2% 36,721, avg premium 33,177
+NOV_DONE

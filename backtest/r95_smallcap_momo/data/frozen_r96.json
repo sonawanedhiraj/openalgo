@@ -1,0 +1,1 @@
+{"sf": "r15_5", "cfg": "newhigh10|vwap0.5|ema9", "rule": [["tape15", ">=", 0.004919]]}
