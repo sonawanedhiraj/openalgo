@@ -1,4 +1,5 @@
 """R81 shared helpers: data access (R81 fetch + R80 fetch), PIT universe, name mapping, charges."""
+
 import datetime as dt
 import json
 from functools import lru_cache
@@ -18,11 +19,29 @@ HOLD = (dt.date(2024, 1, 1), dt.date(2025, 6, 19))
 SLIP = 0.00024  # 2.4 bps per side
 
 # PIT name -> name used in today's master / sector map (Kite token continuity)
-REN = {"MCDOWELL-N": "UNITDSPR", "L&TFH": "LTF", "GMRINFRA": "GMRAIRPORT", "TATAMOTORS": "TMPV", "LTIM": "LTM",
-       "LTI": "LTM", "ZOMATO": "ETERNAL", "CADILAHC": "ZYDUSLIFE", "SRTRANSFIN": "SHRIRAMFIN", "AMARAJABAT": "ARE&M",
-       "NIITTECH": "COFORGE", "PVR": "PVRINOX", "IBULHSGFIN": "SAMMAANCAP", "ADANITRANS": "ADANIENSOL",
-       "INFRATEL": "INDUSTOWER", "TATAGLOBAL": "TATACONSUM", "MOTHERSUMI": "MOTHERSON", "CENTURYTEX": "ABREL",
-       "SHRIRAMCIT": "SHRIRAMFIN", "KPIT": "KPITTECH", "UJJIVAN": "UJJIVANSFB"}
+REN = {
+    "MCDOWELL-N": "UNITDSPR",
+    "L&TFH": "LTF",
+    "GMRINFRA": "GMRAIRPORT",
+    "TATAMOTORS": "TMPV",
+    "LTIM": "LTM",
+    "LTI": "LTM",
+    "ZOMATO": "ETERNAL",
+    "CADILAHC": "ZYDUSLIFE",
+    "SRTRANSFIN": "SHRIRAMFIN",
+    "AMARAJABAT": "ARE&M",
+    "NIITTECH": "COFORGE",
+    "PVR": "PVRINOX",
+    "IBULHSGFIN": "SAMMAANCAP",
+    "ADANITRANS": "ADANIENSOL",
+    "INFRATEL": "INDUSTOWER",
+    "TATAGLOBAL": "TATACONSUM",
+    "MOTHERSUMI": "MOTHERSON",
+    "CENTURYTEX": "ABREL",
+    "SHRIRAMCIT": "SHRIRAMFIN",
+    "KPIT": "KPITTECH",
+    "UJJIVAN": "UJJIVANSFB",
+}
 
 
 def period_of(d):
@@ -42,7 +61,9 @@ def universe_pit():
 
 @lru_cache(maxsize=1)
 def sector_of():
-    m = json.load(open(HERE.parents[1] / "strategies" / "intraday_pullback_top2" / "sector_map.json"))["mapping"]
+    m = json.load(
+        open(HERE.parents[1] / "strategies" / "intraday_pullback_top2" / "sector_map.json")
+    )["mapping"]
     return m
 
 
@@ -71,13 +92,31 @@ def load_1m(sym, a, b):
     lo_r81 = a
     hi_r81 = b if sym not in r80_symbols() else min(b, R80_LO - dt.timedelta(days=1))
     if lo_r81 <= hi_r81:
-        parts.append(_con(R81_DB).execute(
-            "select ts,open,high,low,close,volume from m1 where symbol=? and ts>=? and ts<? order by ts",
-            [sym, dt.datetime.combine(lo_r81, dt.time()), dt.datetime.combine(hi_r81 + dt.timedelta(days=1), dt.time())]).df())
+        parts.append(
+            _con(R81_DB)
+            .execute(
+                "select ts,open,high,low,close,volume from m1 where symbol=? and ts>=? and ts<? order by ts",
+                [
+                    sym,
+                    dt.datetime.combine(lo_r81, dt.time()),
+                    dt.datetime.combine(hi_r81 + dt.timedelta(days=1), dt.time()),
+                ],
+            )
+            .df()
+        )
     if sym in r80_symbols() and b >= R80_LO:
-        parts.append(_con(R80_DB).execute(
-            "select ts,open,high,low,close,volume from prices_1m where symbol=? and ts>=? and ts<? order by ts",
-            [sym, dt.datetime.combine(max(a, R80_LO), dt.time()), dt.datetime.combine(b + dt.timedelta(days=1), dt.time())]).df())
+        parts.append(
+            _con(R80_DB)
+            .execute(
+                "select ts,open,high,low,close,volume from prices_1m where symbol=? and ts>=? and ts<? order by ts",
+                [
+                    sym,
+                    dt.datetime.combine(max(a, R80_LO), dt.time()),
+                    dt.datetime.combine(b + dt.timedelta(days=1), dt.time()),
+                ],
+            )
+            .df()
+        )
     if not parts:
         return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
     m = pd.concat(parts, ignore_index=True).drop_duplicates("ts").sort_values("ts")
@@ -86,8 +125,14 @@ def load_1m(sym, a, b):
 
 
 def load_daily(sym):
-    return _con(R81_DB).execute("select bar_date,open,high,low,close,volume from d1 where symbol=? order by bar_date",
-                                [sym]).df()
+    return (
+        _con(R81_DB)
+        .execute(
+            "select bar_date,open,high,low,close,volume from d1 where symbol=? order by bar_date",
+            [sym],
+        )
+        .df()
+    )
 
 
 def load_index_1m(name, a, b):
@@ -100,7 +145,13 @@ def charges_orders(orders):
     sv = sum(v for b, v in orders if not b)
     t = bv + sv
     brk = sum(round(min(20.0, 0.0003 * v), 2) for _, v in orders if v > 0)
-    c = dict(brk=brk, stt=0.00025 * sv, exch=0.0000307 * t, sebi=0.000001 * t, stamp=0.00003 * bv)
+    c = {
+        "brk": brk,
+        "stt": 0.00025 * sv,
+        "exch": 0.0000307 * t,
+        "sebi": 0.000001 * t,
+        "stamp": 0.00003 * bv,
+    }
     c["gst"] = 0.18 * (brk + c["exch"] + c["sebi"])
     c["total"] = sum(c.values())
     c["turnover"] = t

@@ -8,6 +8,7 @@ Also records per-trade features for the pre-registered criteria. -> data/trades_
 
   uv run python backtest/r80_scanner/engine_r80.py [--cap5]
 """
+
 import argparse
 import datetime as dt
 import logging
@@ -32,10 +33,21 @@ from services.simplified_stock_engine_core import (  # noqa: E402
 logging.disable(logging.INFO)
 DB = str(HERE / "data" / "bars_r80.duckdb")
 CFG = SimplifiedEngineConfig(
-    account_capital=20000.0, account_leverage=5.0, max_risk_per_trade=500.0, max_trades_per_day=6,
-    no_new_openings_time=dt.time(15, 10), eod_exit_time=dt.time(15, 20), atr_period=14, atr_sl_mult=1.5,
-    atr_entry_min_mult=0.5, volume_multiplier=2.5, trail_atr_mult=0.5, sl_confirm_seconds=3.0,
-    enable_global_profit_lock=True, mode="disabled")
+    account_capital=20000.0,
+    account_leverage=5.0,
+    max_risk_per_trade=500.0,
+    max_trades_per_day=6,
+    no_new_openings_time=dt.time(15, 10),
+    eod_exit_time=dt.time(15, 20),
+    atr_period=14,
+    atr_sl_mult=1.5,
+    atr_entry_min_mult=0.5,
+    volume_multiplier=2.5,
+    trail_atr_mult=0.5,
+    sl_confirm_seconds=3.0,
+    enable_global_profit_lock=True,
+    mode="disabled",
+)
 EOD = dt.time(15, 20)
 SIGL = []
 
@@ -46,7 +58,13 @@ def charges_orders(orders):
     sv = sum(v for b, v in orders if not b)
     t = bv + sv
     brk = sum(round(min(20.0, 0.0003 * v), 2) for _, v in orders if v > 0)
-    c = dict(brk=brk, stt=0.00025 * sv, exch=0.0000307 * t, sebi=0.000001 * t, stamp=0.00003 * bv)
+    c = {
+        "brk": brk,
+        "stt": 0.00025 * sv,
+        "exch": 0.0000307 * t,
+        "sebi": 0.000001 * t,
+        "stamp": 0.00003 * bv,
+    }
     c["gst"] = 0.18 * (brk + c["exch"] + c["sebi"])
     c["total"] = sum(c.values())
     c["turnover"] = t
@@ -59,24 +77,39 @@ def book(prefix, is_long, entry, q, exits):
     g = sum(sgn * (p - entry) * n for n, p in exits)
     orders = [(is_long, entry * q)] + [(not is_long, p * n) for n, p in exits if n > 0]
     c = charges_orders(orders)
-    out = {f"gross_{prefix}": g, f"chg_{prefix}": c["total"], f"net_{prefix}": g - c["total"],
-           f"turn_{prefix}": c["turnover"]}
+    out = {
+        f"gross_{prefix}": g,
+        f"chg_{prefix}": c["total"],
+        f"net_{prefix}": g - c["total"],
+        f"turn_{prefix}": c["turnover"],
+    }
     out.update({f"{k}_{prefix}": c[k] for k in ("brk", "stt", "exch", "sebi", "gst", "stamp")})
     return out
 
 
 def to5(m):
-    g = m.groupby(m.ts.dt.floor("5min")).agg(open=("open", "first"), high=("high", "max"), low=("low", "min"),
-                                              close=("close", "last"), volume=("volume", "sum")).reset_index()
+    g = (
+        m.groupby(m.ts.dt.floor("5min"))
+        .agg(
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            volume=("volume", "sum"),
+        )
+        .reset_index()
+    )
     return g
 
 
 def run_day(con, day, sigs, daily, nifty):
     syms = sorted(sigs.symbol.unique())
     lo = day - dt.timedelta(days=10)
-    m = con.execute("select symbol,ts,open,high,low,close,volume from prices_1m where symbol in "
-                    f"({','.join('?' * len(syms))}) and ts >= ? and ts < ? order by symbol,ts",
-                    [*syms, lo, day + dt.timedelta(days=1)]).df()
+    m = con.execute(
+        "select symbol,ts,open,high,low,close,volume from prices_1m where symbol in "
+        f"({','.join('?' * len(syms))}) and ts >= ? and ts < ? order by symbol,ts",
+        [*syms, lo, day + dt.timedelta(days=1)],
+    ).df()
     m = m[(m.ts.dt.time >= dt.time(9, 15)) & (m.ts.dt.time <= dt.time(15, 29))]
     sim = {"t": dt.datetime.combine(day, dt.time(9, 15))}
     eng = SimplifiedStockEngine(config=CFG, now_provider=lambda: sim["t"])
@@ -88,11 +121,19 @@ def run_day(con, day, sigs, daily, nifty):
             continue
         fire = pd.Timestamp(s.fire_ts).to_pydatetime()
         c5 = to5(mm)
-        hist = [Candle(r.ts.to_pydatetime(), r.open, r.high, r.low, r.close, int(r.volume), 1.0)
-                for r in c5.itertuples() if r.ts.to_pydatetime() + dt.timedelta(minutes=5) <= fire]
+        hist = [
+            Candle(r.ts.to_pydatetime(), r.open, r.high, r.low, r.close, int(r.volume), 1.0)
+            for r in c5.itertuples()
+            if r.ts.to_pydatetime() + dt.timedelta(minutes=5) <= fire
+        ]
         today1 = mm[mm.ts.dt.date == day]
-        per[s.symbol] = dict(dir=s.direction, fire=fire, m1=today1.reset_index(drop=True), c5=c5,
-                             fire_price=float(s.fire_price))
+        per[s.symbol] = {
+            "dir": s.direction,
+            "fire": fire,
+            "m1": today1.reset_index(drop=True),
+            "c5": c5,
+            "fire_price": float(s.fire_price),
+        }
         events.append((fire, 0, "arm", s.symbol, hist))
         for r in today1.itertuples():
             end = r.ts.to_pydatetime() + dt.timedelta(minutes=1)
@@ -101,8 +142,17 @@ def run_day(con, day, sigs, daily, nifty):
         for r in c5[c5.ts.dt.date == day].itertuples():
             end = r.ts.to_pydatetime() + dt.timedelta(minutes=5)
             if end > fire:
-                events.append((end, 2, "c5", s.symbol,
-                               Candle(r.ts.to_pydatetime(), r.open, r.high, r.low, r.close, int(r.volume), 1.0)))
+                events.append(
+                    (
+                        end,
+                        2,
+                        "c5",
+                        s.symbol,
+                        Candle(
+                            r.ts.to_pydatetime(), r.open, r.high, r.low, r.close, int(r.volume), 1.0
+                        ),
+                    )
+                )
     events.sort(key=lambda e: (e[0], e[1], e[3]))
     entries = {}
     armed = set()
@@ -111,7 +161,11 @@ def run_day(con, day, sigs, daily, nifty):
             continue
         sim["t"] = ts
         if kind == "arm":
-            (eng.activate_buy_symbol if per[sym]["dir"] == DIRECTION_BUY else eng.activate_sell_symbol)(sym)
+            (
+                eng.activate_buy_symbol
+                if per[sym]["dir"] == DIRECTION_BUY
+                else eng.activate_sell_symbol
+            )(sym)
             if p:
                 eng.load_historical_candles(sym, p)
             armed.add(sym)
@@ -138,9 +192,15 @@ def run_day(con, day, sigs, daily, nifty):
             if e:
                 pos = eng.confirm_entry(sym, e.reference_price)
                 if pos:
-                    entries[(sym, pos.entry_time)] = dict(
-                        risk=pos.risk_per_share, stop0=pos.stop_loss, qty=abs(pos.qty), entry=pos.entry_price,
-                        atr5=float(eng._atr_map.get(sym) or 0), cvol=p.volume, ctime=ts)
+                    entries[(sym, pos.entry_time)] = {
+                        "risk": pos.risk_per_share,
+                        "stop0": pos.stop_loss,
+                        "qty": abs(pos.qty),
+                        "entry": pos.entry_price,
+                        "atr5": float(eng._atr_map.get(sym) or 0),
+                        "cvol": p.volume,
+                        "ctime": ts,
+                    }
     sim["t"] = dt.datetime.combine(day, EOD)
     for ex in eng.check_eod_exits():
         eng.confirm_exit(ex.symbol, ex.reference_price, "eod")
@@ -153,10 +213,20 @@ def run_day(con, day, sigs, daily, nifty):
         P = per[t.symbol]
         path = P["m1"][P["m1"].ts >= pd.Timestamp(info["ctime"])]
         path = path[path.ts.dt.time < EOD]
-        rec = dict(day=day.isoformat(), symbol=t.symbol, side="long" if is_long else "short",
-                   fire_ts=P["fire"], entry_ts=info["ctime"], qty=info["qty"], entry=info["entry"],
-                   risk=info["risk"], stop0=info["stop0"], exit_a=t.exit_price, reason_a=t.exit_reason,
-                   exit_a_ts=t.exit_time)
+        rec = {
+            "day": day.isoformat(),
+            "symbol": t.symbol,
+            "side": "long" if is_long else "short",
+            "fire_ts": P["fire"],
+            "entry_ts": info["ctime"],
+            "qty": info["qty"],
+            "entry": info["entry"],
+            "risk": info["risk"],
+            "stop0": info["stop0"],
+            "exit_a": t.exit_price,
+            "reason_a": t.exit_reason,
+            "exit_a_ts": t.exit_time,
+        }
         rec.update(book("a", is_long, info["entry"], info["qty"], [(info["qty"], t.exit_price)]))
         rec.update(sim_exits(path, is_long, info))
         rec.update(giveback(path, is_long, info, t.exit_price, t.exit_time))
@@ -168,16 +238,22 @@ def run_day(con, day, sigs, daily, nifty):
             continue
         is_long = P["dir"] == DIRECTION_BUY
         path = P["m1"][(P["m1"].ts >= pd.Timestamp(P["fire"])) & (P["m1"].ts.dt.time < EOD)]
-        SIGL.append(dict(day=day.isoformat(), symbol=sym, side="long" if is_long else "short",
-                         entered=any(r["symbol"] == sym for r in out),
-                         **ladder(path, is_long, P["fire_price"], R, P["fire"])))
+        SIGL.append(
+            dict(
+                day=day.isoformat(),
+                symbol=sym,
+                side="long" if is_long else "short",
+                entered=any(r["symbol"] == sym for r in out),
+                **ladder(path, is_long, P["fire_price"], R, P["fire"]),
+            )
+        )
     return out
 
 
 def ladder(path, is_long, e, R, t0):
     sgn = 1 if is_long else -1
     stop = e - sgn * R
-    o, h, lo, c = path.open.values, path.high.values, path.low.values, path.close.values
+    _o, h, lo, c = path.open.values, path.high.values, path.low.values, path.close.values
     ts = path.ts.values
     reach = {}
     stop_i = None
@@ -189,8 +265,10 @@ def ladder(path, is_long, e, R, t0):
         mfe = max(mfe, sgn * ((h[i] if is_long else lo[i]) - e) / R)
         for k in (0.5, 1.0, 1.5, 2.0):
             if k not in reach and mfe >= k:
-                reach[k] = (pd.Timestamp(ts[i]) + pd.Timedelta(minutes=1) - pd.Timestamp(t0)).total_seconds() / 60
-    out = dict(stopped=stop_i is not None, mfe_R=mfe)
+                reach[k] = (
+                    pd.Timestamp(ts[i]) + pd.Timedelta(minutes=1) - pd.Timestamp(t0)
+                ).total_seconds() / 60
+    out = {"stopped": stop_i is not None, "mfe_R": mfe}
     for k in (0.5, 1.0, 1.5, 2.0):
         kk = str(k).replace(".", "_")
         out[f"r{kk}_before_stop"] = k in reach
@@ -258,9 +336,11 @@ def giveback(path, is_long, info, exit_px, exit_ts):
     e, R = info["entry"], info["risk"]
     sgn = 1 if is_long else -1
     p = path[path.ts + pd.Timedelta(minutes=1) <= pd.Timestamp(exit_ts)]
-    peak = max(0.0, float((sgn * ((p.high if is_long else p.low) - e) / R).max())) if len(p) else 0.0
+    peak = (
+        max(0.0, float((sgn * ((p.high if is_long else p.low) - e) / R).max())) if len(p) else 0.0
+    )
     real = sgn * (exit_px - e) / R
-    return dict(peak_R_a=peak, real_R_a=real, giveback_R_a=peak - real)
+    return {"peak_R_a": peak, "real_R_a": real, "giveback_R_a": peak - real}
 
 
 def features(sym, day, info, is_long, P, daily, nifty):
@@ -274,8 +354,14 @@ def features(sym, day, info, is_long, P, daily, nifty):
         f["swing5_hi"], f["swing5_lo"] = p5.high.max(), p5.low.min()
         p3 = prev.tail(3)
         f["swing3_hi"], f["swing3_lo"] = p3.high.max(), p3.low.min()
-        tr = pd.concat([prev.high - prev.low, (prev.high - prev.close.shift()).abs(),
-                        (prev.low - prev.close.shift()).abs()], axis=1).max(axis=1)
+        tr = pd.concat(
+            [
+                prev.high - prev.low,
+                (prev.high - prev.close.shift()).abs(),
+                (prev.low - prev.close.shift()).abs(),
+            ],
+            axis=1,
+        ).max(axis=1)
         atr = tr.ewm(alpha=1 / 14, adjust=False).mean()
         f["datr14"] = float(atr.iloc[-1]) if len(atr) else np.nan
         f["pdh"], f["pdl"], f["pdc"] = prev.high.iloc[-1], prev.low.iloc[-1], prev.close.iloc[-1]
@@ -287,7 +373,7 @@ def features(sym, day, info, is_long, P, daily, nifty):
     for n in (4, 6, 8):
         w = hb.tail(n)
         if len(w) == n:
-            A, B = w.iloc[: n // 2], w.iloc[n // 2:]
+            A, B = w.iloc[: n // 2], w.iloc[n // 2 :]
             f[f"hh{n}"] = bool(B.high.max() > A.high.max())
             f[f"hl{n}"] = bool(B.low.min() > A.low.min())
             f[f"lh{n}"] = bool(B.high.max() < A.high.max())
@@ -315,7 +401,9 @@ def main():
     dl = con.execute("select * from prices_daily order by symbol,bar_date").df()
     dl["bar_date"] = pd.to_datetime(dl.bar_date)
     daily = {s: g.reset_index(drop=True) for s, g in dl.groupby("symbol")}
-    nifty = con.execute("select ts,open,close from prices_1m where symbol='__NIFTY' order by ts").df()
+    nifty = con.execute(
+        "select ts,open,close from prices_1m where symbol='__NIFTY' order by ts"
+    ).df()
     rows = []
     days = sorted(sig.day.unique())
     for i, d in enumerate(days, 1):
@@ -325,7 +413,9 @@ def main():
     df = pd.DataFrame(rows)
     out = HERE / "data" / f"trades_r80{'_cap5' if a.cap5 else ''}.parquet"
     df.to_parquet(out, index=False)
-    pd.DataFrame(SIGL).to_parquet(HERE / "data" / f"signal_ladder_r80{'_cap5' if a.cap5 else ''}.parquet", index=False)
+    pd.DataFrame(SIGL).to_parquet(
+        HERE / "data" / f"signal_ladder_r80{'_cap5' if a.cap5 else ''}.parquet", index=False
+    )
     print("DONE", len(df), out, flush=True)
     for k in ("a", "b", "c", "h"):
         print(k, df.groupby("side")[f"net_{k}"].agg(["count", "mean", "sum"]).round(1).to_dict())

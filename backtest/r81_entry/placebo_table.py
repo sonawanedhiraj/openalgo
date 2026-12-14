@@ -5,6 +5,7 @@ corrected charges. Candidates' own entries are priced from the same table, so th
 -> data/placebo_<period>.parquet
   uv run python backtest/r81_entry/placebo_table.py <period> [N_PROCS]
 """
+
 import datetime as dt
 import sys
 from multiprocessing import Pool
@@ -16,7 +17,12 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 
-ENDS = [f"{h:02d}:{m:02d}" for h in range(9, 15) for m in range(0, 60, 5) if "09:30" <= f"{h:02d}:{m:02d}" <= "14:30"]
+ENDS = [
+    f"{h:02d}:{m:02d}"
+    for h in range(9, 15)
+    for m in range(0, 60, 5)
+    if "09:30" <= f"{h:02d}:{m:02d}" <= "14:30"
+]
 
 
 def net_rs(dirn, q, e, x):
@@ -32,14 +38,18 @@ def work(args):
     if m.empty:
         return []
     m["day"] = m.ts.dt.date
-    g5 = m.groupby(m.ts.dt.floor("5min")).agg(high=("high", "max"), low=("low", "min"), close=("close", "last")).reset_index()
+    g5 = (
+        m.groupby(m.ts.dt.floor("5min"))
+        .agg(high=("high", "max"), low=("low", "min"), close=("close", "last"))
+        .reset_index()
+    )
     pc = g5.close.shift()
     tr = np.maximum.reduce([g5.high - g5.low, (g5.high - pc).abs(), (g5.low - pc).abs()])
     tr = pd.Series(tr).fillna(g5.high - g5.low)
     atr = tr.ewm(alpha=1 / 14, adjust=False).mean()
     g5["end"] = g5.ts + pd.Timedelta(minutes=5)
-    atr_at = dict(zip(g5.end, atr))
-    close_at = dict(zip(g5.end, g5.close))
+    atr_at = dict(zip(g5.end, atr, strict=False))
+    close_at = dict(zip(g5.end, g5.close, strict=False))
     out = []
     dset = set(days)
     for day, g in m.groupby("day"):
@@ -77,6 +87,7 @@ def work(args):
 if __name__ == "__main__":
     period = sys.argv[1]
     from select_entries import load_all
+
     F, _ = load_all(period)
     el = F[F.elig]
     jobs = [(s, sorted(g.day.unique()), period) for s, g in el.groupby("symbol")]
