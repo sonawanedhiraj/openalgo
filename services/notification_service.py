@@ -191,6 +191,9 @@ class NotificationService:
             # cas_auction_reversal (issue #752): arm / decide / entry rejections /
             # T+1 exit / EOD IEP-vs-close summary. Default ON.
             "cas_auction_reversal": _env_bool("NOTIFY_CAS_AUCTION_REVERSAL", default=True),
+            # redbar_put: arm-day verdict alerts, entry/exit refusals, monthly
+            # stop, the 15:35 EOD digest. Default ON.
+            "redbar_put": _env_bool("NOTIFY_REDBAR_PUT", default=True),
             # Daily trading-day funnel diagnostic (issue #159). Default ON —
             # the next "zero trades on a healthy-looking day" surfaces as a
             # 15:35 IST Telegram message naming the drop-off layer instead of

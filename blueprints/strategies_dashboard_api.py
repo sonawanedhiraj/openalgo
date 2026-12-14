@@ -252,6 +252,7 @@ _FUTURES_FOLLOW_FOLDER = "futures_follow_cap50"
 _INTRADAY_PULLBACK_FOLDER = "intraday_pullback_top2"
 _CAS_STRADDLE_FOLDER = "cas_320_expiry_straddle"
 _CAS_AR_FOLDER = "cas_auction_reversal"
+_REDBAR_FOLDER = "redbar_put"
 _SECTOR_FOLLOW_FOLDER = "sector_follow_cap5_vol"
 _VETO_ENABLED_STRATEGIES = {_SIMPLIFIED_ENGINE_FOLDER, _FUTURES_FOLLOW_FOLDER}
 
@@ -1522,6 +1523,102 @@ def _pnl_curve_cas_ar(window_days: int | None) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
+# redbar_put — intraday ITM puts; P&L realizes the same day, keyed on trade_date.
+# Skipped / paper rows are journalled too and never join P&L (net_pnl_of_row).
+# ---------------------------------------------------------------------------
+
+
+def _redbar_stats() -> dict:
+    """Held puts, today's realized net P&L and last activity from ``redbar_trades``."""
+    empty = {
+        "open_positions": 0,
+        "today_net_pnl": 0.0,
+        "today_unpriced_exits": 0,
+        "last_trade_at": None,
+        "today_trade_count": 0,
+    }
+    try:
+        from database.redbar_put_db import RedbarTrade, net_pnl_of_row
+        from database.redbar_put_db import db_session as rb_session
+
+        today_str = datetime.now(_IST).strftime("%Y-%m-%d")
+        rows = rb_session.query(RedbarTrade).all()
+        open_pos = [r for r in rows if r.fill == "real" and r.status in ("placed", "open")]
+        today = [r for r in rows if r.trade_date == today_str and r.status != "skipped"]
+        pnls = [net_pnl_of_row(r) for r in today]
+        last = max((r.created_at for r in rows if r.created_at), default=None)
+        return {
+            "open_positions": len(open_pos),
+            "today_net_pnl": round(sum(p for p in pnls if p is not None), 2),
+            "today_unpriced_exits": sum(
+                1 for r in today if r.exit_order_id and r.exit_price is None
+            ),
+            "last_trade_at": last.isoformat() if last else None,
+            "today_trade_count": len(today),
+        }
+    except Exception:
+        logger.exception("Failed to aggregate redbar_put stats")
+        return empty
+    finally:
+        try:
+            from database.redbar_put_db import db_session as rb_session
+
+            rb_session.remove()
+        except Exception:
+            pass
+
+
+def _redbar_lifetime() -> dict[str, dict]:
+    """Per-mode since-inception realized stats over closed REAL trades."""
+    capital = _snapshot_capital(_REDBAR_FOLDER, "capital_inr")
+
+    def _agg(rows: list) -> dict:
+        from database.redbar_put_db import net_pnl_of_row
+
+        pairs = [(r, net_pnl_of_row(r)) for r in rows]
+        pairs = [(r, p) for r, p in pairs if p is not None]
+        pnls = [p for _r, p in pairs]
+        daily = [(_date_of_str(r.trade_date), p) for r, p in pairs]
+        return {**_lifetime_from_pnls(pnls), **compute_realized_metrics(daily, capital_inr=capital)}
+
+    out = {"sandbox": _agg([]), "live": _agg([])}
+    try:
+        from database.redbar_put_db import real_closed_rows
+
+        buckets: dict[str, list] = {"sandbox": [], "live": []}
+        for r in real_closed_rows():
+            m = (r.mode or "").lower()
+            if m in buckets:
+                buckets[m].append(r)
+        out = {m: _agg(rs) for m, rs in buckets.items()}
+    except Exception:
+        logger.exception("Failed to aggregate redbar_put lifetime stats")
+    return out
+
+
+def _pnl_curve_redbar(window_days: int | None) -> list[dict]:
+    """Daily realized net P&L (closed real trades) keyed by the trade date."""
+    try:
+        from database.redbar_put_db import net_pnl_of_row, real_closed_rows
+
+        cutoff = (
+            (datetime.now(_IST) - timedelta(days=window_days)).date().isoformat()
+            if window_days
+            else None
+        )
+        by_date: dict[str, float] = {}
+        for r in real_closed_rows():
+            p = net_pnl_of_row(r)
+            if p is None or (cutoff and r.trade_date < cutoff):
+                continue
+            by_date[r.trade_date] = by_date.get(r.trade_date, 0.0) + p
+        return [{"date": d, "pnl": round(v, 2)} for d, v in sorted(by_date.items())]
+    except Exception:
+        logger.exception("Failed to build pnl_curve for redbar_put")
+        return []
+
+
+# ---------------------------------------------------------------------------
 # Health LED
 # ---------------------------------------------------------------------------
 
@@ -1614,6 +1711,8 @@ def _build_summary(name: str) -> dict:
         stats = _cas_straddle_stats()
     elif name == _CAS_AR_FOLDER:
         stats = _cas_ar_stats()
+    elif name == _REDBAR_FOLDER:
+        stats = _redbar_stats()
 
     # Effective order routing RIGHT NOW (issue #440): the per-strategy
     # dispatch verdict an order would get — 'live' only when the navbar is on
@@ -1831,6 +1930,18 @@ def strategy_detail(name: str):
         }
         if lifetime["live"]["closed_trades"] > 0:
             performance["live"] = {**lifetime["live"]}
+    elif name == _REDBAR_FOLDER:
+        stats = _redbar_stats()
+        lifetime = _redbar_lifetime()
+        performance["sandbox"] = {
+            "open_positions": stats["open_positions"],
+            "today_net_pnl": stats["today_net_pnl"],
+            "today_unpriced_exits": stats["today_unpriced_exits"],
+            "last_trade_at": stats["last_trade_at"],
+            **lifetime["sandbox"],
+        }
+        if lifetime["live"]["closed_trades"] > 0:
+            performance["live"] = {**lifetime["live"]}
     elif name == _CAS_STRADDLE_FOLDER:
         stats = _cas_straddle_stats()
         lifetime = _cas_straddle_lifetime()
@@ -1909,6 +2020,18 @@ def strategy_detail(name: str):
 
             recent_trades = [
                 {**_car_row(r), "side": "BUY", "price": r.entry_price} for r in _car_recent(50)
+            ]
+        except Exception:
+            logger.exception("Failed to fetch recent trades for %s", name)
+    elif name == _REDBAR_FOLDER:
+        try:
+            from database.redbar_put_db import recent_trades as _rb_recent
+            from database.redbar_put_db import trade_to_dict as _rb_row
+
+            recent_trades = [
+                {**_rb_row(r), "side": "BUY", "price": r.entry_price}
+                for r in _rb_recent(50)
+                if r.status != "skipped"
             ]
         except Exception:
             logger.exception("Failed to fetch recent trades for %s", name)
@@ -2141,6 +2264,8 @@ def pnl_curve(name: str):
         points = _pnl_curve_cas_straddle(window_days)
     elif name == _CAS_AR_FOLDER:
         points = _pnl_curve_cas_ar(window_days)
+    elif name == _REDBAR_FOLDER:
+        points = _pnl_curve_redbar(window_days)
     # Other strategies: empty series (no journal yet)
 
     return jsonify({"status": "success", "data": {"window": window, "points": points}})
