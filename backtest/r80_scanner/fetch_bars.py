@@ -5,6 +5,7 @@ openalgo.db for instrument tokens. Writes data/bars_r80.duckdb only. Resumable (
 
   PYTHONPATH=. .venv/Scripts/python.exe backtest/r80_scanner/fetch_bars.py <copy_of_openalgo.db>
 """
+
 import datetime as dt
 import json
 import os
@@ -20,10 +21,21 @@ from database.auth_db import get_auth_token_broker, get_first_available_api_key 
 from utils.httpx_client import get_httpx_client  # noqa: E402
 
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-RENAME = {"GMRINFRA": "GMRAIRPORT", "L&TFH": "LTF", "MCDOWELL-N": "UNITDSPR", "TATAMOTORS": "TMPV",
-          "LTIM": "LTM"}
-KNOWN_TOKEN = {"ICICIPRULI": 4774913, "GUJGASLTD": 2713345}  # absent from today's master; price-verified
-EXCLUDE = {"IDFC": "merged into IDFCFIRSTB Oct-2024, no token", "PEL": "merged into PIRAMALFIN, new token"}
+RENAME = {
+    "GMRINFRA": "GMRAIRPORT",
+    "L&TFH": "LTF",
+    "MCDOWELL-N": "UNITDSPR",
+    "TATAMOTORS": "TMPV",
+    "LTIM": "LTM",
+}
+KNOWN_TOKEN = {
+    "ICICIPRULI": 4774913,
+    "GUJGASLTD": 2713345,
+}  # absent from today's master; price-verified
+EXCLUDE = {
+    "IDFC": "merged into IDFCFIRSTB Oct-2024, no token",
+    "PEL": "merged into PIRAMALFIN, new token",
+}
 M1_FROM, M1_TO = dt.date(2023, 12, 18), dt.date(2025, 6, 20)
 D_FROM, D_TO = dt.date(2022, 6, 1), dt.date(2025, 6, 30)
 
@@ -46,10 +58,10 @@ for s in U:
             notes[s] = f"renamed -> {q}"
     else:
         notes[s] = "no token"
-for idx in ("NIFTY 50", "NIFTY BANK"):
+for _idx in ("NIFTY 50", "NIFTY BANK"):
     pass
 tokens["__NIFTY"] = 256265
-json.dump(dict(tokens=tokens, notes=notes), open(f"{D}/tokens.json", "w"), indent=1)
+json.dump({"tokens": tokens, "notes": notes}, open(f"{D}/tokens.json", "w"), indent=1)
 print(f"tokens {len(tokens)} notes {notes}", flush=True)
 
 auth, _ = get_auth_token_broker(get_first_available_api_key())
@@ -64,8 +76,11 @@ def get(tok, interval, a, b):
         if w > 0:
             time.sleep(w)
         last[0] = time.time()
-        r = cli.get(f"https://api.kite.trade/instruments/historical/{tok}/{interval}",
-                    params={"from": f"{a} 09:00:00", "to": f"{b} 15:35:00"}, headers=H)
+        r = cli.get(
+            f"https://api.kite.trade/instruments/historical/{tok}/{interval}",
+            params={"from": f"{a} 09:00:00", "to": f"{b} 15:35:00"},
+            headers=H,
+        )
         if r.status_code == 200:
             return r.json()["data"]["candles"]
         time.sleep(1.5 * (attempt + 1))
@@ -73,10 +88,14 @@ def get(tok, interval, a, b):
 
 
 con = duckdb.connect(f"{D}/bars_r80.duckdb")
-con.execute("create table if not exists prices_daily(symbol varchar, bar_date date, open double, high double,"
-            " low double, close double, volume bigint)")
-con.execute("create table if not exists prices_1m(symbol varchar, ts timestamp, open double, high double,"
-            " low double, close double, volume bigint)")
+con.execute(
+    "create table if not exists prices_daily(symbol varchar, bar_date date, open double, high double,"
+    " low double, close double, volume bigint)"
+)
+con.execute(
+    "create table if not exists prices_1m(symbol varchar, ts timestamp, open double, high double,"
+    " low double, close double, volume bigint)"
+)
 done_d = {r[0] for r in con.execute("select distinct symbol from prices_daily").fetchall()}
 done_m = {r[0] for r in con.execute("select distinct symbol from prices_1m").fetchall()}
 t0 = time.time()
@@ -84,10 +103,16 @@ for i, (s, tok) in enumerate(tokens.items(), 1):
     if s not in done_d:
         c = get(tok, "day", D_FROM, D_TO)
         if c:
-            df = pd.DataFrame(c, columns=["ts", "open", "high", "low", "close", "volume"] + (["oi"] if len(c[0]) > 6 else []))
+            df = pd.DataFrame(
+                c,
+                columns=["ts", "open", "high", "low", "close", "volume"]
+                + (["oi"] if len(c[0]) > 6 else []),
+            )
             df["bar_date"] = pd.to_datetime(df.ts.str[:10]).dt.date
             df["symbol"] = s
-            con.execute("insert into prices_daily select symbol,bar_date,open,high,low,close,volume from df")
+            con.execute(
+                "insert into prices_daily select symbol,bar_date,open,high,low,close,volume from df"
+            )
     if s not in done_m:
         rows = []
         a = M1_FROM
@@ -96,7 +121,9 @@ for i, (s, tok) in enumerate(tokens.items(), 1):
             rows += get(tok, "minute", a, b)
             a = b + dt.timedelta(days=1)
         if rows:
-            df = pd.DataFrame([r[:6] for r in rows], columns=["ts", "open", "high", "low", "close", "volume"])
+            df = pd.DataFrame(
+                [r[:6] for r in rows], columns=["ts", "open", "high", "low", "close", "volume"]
+            )
             df["ts"] = pd.to_datetime(df.ts.str[:19])
             df["symbol"] = s
             df = df.drop_duplicates("ts")

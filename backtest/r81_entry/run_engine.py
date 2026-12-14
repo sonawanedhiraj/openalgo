@@ -9,6 +9,7 @@ armed, so it can never open a second entry). EOD 15:20. Fills: 2.4 bps adverse p
 Secondary (reported, never used to choose): initial stop else hold to the 15:19 close.
   uv run python backtest/r81_entry/run_engine.py <period> [cand1,cand2,...]
 """
+
 import datetime as dt
 import logging
 import sys
@@ -22,27 +23,62 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 logging.disable(logging.INFO)
 import common as C  # noqa: E402
+
 from services.simplified_stock_engine_core import (  # noqa: E402
-    DIRECTION_BUY, DIRECTION_SELL, Candle, EntrySignal, SimplifiedEngineConfig, SimplifiedStockEngine)
+    DIRECTION_BUY,
+    DIRECTION_SELL,
+    Candle,
+    EntrySignal,
+    SimplifiedEngineConfig,
+    SimplifiedStockEngine,
+)
 
 CFG = SimplifiedEngineConfig(
-    account_capital=20000.0, account_leverage=5.0, max_risk_per_trade=500.0, max_trades_per_day=6,
-    no_new_openings_time=dt.time(15, 10), eod_exit_time=dt.time(15, 20), atr_period=14, atr_sl_mult=1.5,
-    atr_entry_min_mult=0.5, volume_multiplier=2.5, trail_atr_mult=0.5, sl_confirm_seconds=3.0,
-    enable_global_profit_lock=True, mode="disabled")
+    account_capital=20000.0,
+    account_leverage=5.0,
+    max_risk_per_trade=500.0,
+    max_trades_per_day=6,
+    no_new_openings_time=dt.time(15, 10),
+    eod_exit_time=dt.time(15, 20),
+    atr_period=14,
+    atr_sl_mult=1.5,
+    atr_entry_min_mult=0.5,
+    volume_multiplier=2.5,
+    trail_atr_mult=0.5,
+    sl_confirm_seconds=3.0,
+    enable_global_profit_lock=True,
+    mode="disabled",
+)
 EOD = dt.time(15, 20)
 
 
 def to5(m):
-    g = m.groupby(m.ts.dt.floor("5min")).agg(open=("open", "first"), high=("high", "max"), low=("low", "min"),
-                                              close=("close", "last"), volume=("volume", "sum"), n=("open", "size")).reset_index()
+    g = (
+        m.groupby(m.ts.dt.floor("5min"))
+        .agg(
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            volume=("volume", "sum"),
+            n=("open", "size"),
+        )
+        .reset_index()
+    )
     g["end"] = g.ts + pd.Timedelta(minutes=5)
     return g
 
 
 def candle(r):
-    return Candle(pd.Timestamp(r.ts).to_pydatetime(), float(r.open), float(r.high), float(r.low), float(r.close),
-                  int(r.volume or 0), 1.0)
+    return Candle(
+        pd.Timestamp(r.ts).to_pydatetime(),
+        float(r.open),
+        float(r.high),
+        float(r.low),
+        float(r.close),
+        int(r.volume or 0),
+        1.0,
+    )
 
 
 def book(dirn, q, e, x, slip):
@@ -57,7 +93,6 @@ def side_sim(path, dirn, e, R):
     """stop-or-15:19 close + R ladder on the 1m path after entry."""
     stop = e - dirn * R
     o, h, lo, c = path.open.values, path.high.values, path.low.values, path.close.values
-    ts = path.ts.values
     x, stopped, mfe, reach = None, False, 0.0, {}
     for i in range(len(c)):
         if (dirn > 0 and lo[i] <= stop) or (dirn < 0 and h[i] >= stop):
@@ -104,7 +139,7 @@ def run(entries):
     rows = []
     for (cand_v, day), g in entries.groupby(["variant", "day"]):
         sim = {"t": dt.datetime.combine(day, dt.time(9, 15))}
-        eng = SimplifiedStockEngine(config=CFG, now_provider=lambda: sim["t"])
+        eng = SimplifiedStockEngine(config=CFG, now_provider=lambda sim=sim: sim["t"])
         ev = []
         for r in g.itertuples():
             if r.Index not in prep:
@@ -112,7 +147,9 @@ def run(entries):
             hist, p1, p5 = prep[r.Index]
             ev.append((pd.Timestamp(r.time).to_pydatetime(), 0, r.Index, None))
             for b in p1.itertuples():
-                ev.append((pd.Timestamp(b.ts).to_pydatetime() + dt.timedelta(minutes=1), 1, r.Index, b))
+                ev.append(
+                    (pd.Timestamp(b.ts).to_pydatetime() + dt.timedelta(minutes=1), 1, r.Index, b)
+                )
             for b in p5.itertuples():
                 ev.append((pd.Timestamp(b.end).to_pydatetime(), 2, r.Index, b))
         ev.sort(key=lambda e: (e[0], e[1], e[2]))
@@ -137,12 +174,21 @@ def run(entries):
                 if qty <= 0:
                     continue
                 act = DIRECTION_BUY if r.side > 0 else DIRECTION_SELL
-                eng.pending_entries[sym] = EntrySignal(sym, act, int(qty), float(r.ref),
-                                                       round(float(r.ref) - r.side * risk, 2), float(risk),
-                                                       pd.Timestamp(r.time).to_pydatetime(), "NSE", "MIS", "MARKET")
+                eng.pending_entries[sym] = EntrySignal(
+                    sym,
+                    act,
+                    int(qty),
+                    float(r.ref),
+                    round(float(r.ref) - r.side * risk, 2),
+                    float(risk),
+                    pd.Timestamp(r.time).to_pydatetime(),
+                    "NSE",
+                    "MIS",
+                    "MARKET",
+                )
                 pos = eng.confirm_entry(sym, float(r.ref))
                 if pos:
-                    info[sym] = dict(k=k, risk=risk, qty=int(qty))
+                    info[sym] = {"k": k, "risk": risk, "qty": int(qty)}
                 continue
             if sym not in info:
                 continue
@@ -160,8 +206,18 @@ def run(entries):
                         eng.confirm_exit(ex.symbol, ex.reference_price, ex.reason)
             elif kind == 2 and sym in eng.positions:
                 sim["t"] = ts - dt.timedelta(seconds=1)
-                eng.on_new_candle(sym, Candle(pd.Timestamp(b.ts).to_pydatetime(), float(b.open), float(b.high),
-                                              float(b.low), float(b.close), int(b.volume or 0), 1.0))
+                eng.on_new_candle(
+                    sym,
+                    Candle(
+                        pd.Timestamp(b.ts).to_pydatetime(),
+                        float(b.open),
+                        float(b.high),
+                        float(b.low),
+                        float(b.close),
+                        int(b.volume or 0),
+                        1.0,
+                    ),
+                )
         sim["t"] = dt.datetime.combine(day, EOD)
         for ex in eng.check_eod_exits():
             eng.confirm_exit(ex.symbol, ex.reference_price, "eod")
@@ -176,11 +232,30 @@ def run(entries):
             p1 = prep[it["k"]][1]
             xb, stopped, mfe, reach = side_sim(p1, dirn, e, it["risk"])
             gb, cb = book(dirn, q, e, xb, C.SLIP)
-            rec = dict(variant=cand_v, cand=r.cand, day=day, time=r.time, symbol=t.symbol, side=dirn, ref=e,
-                       qty=q, risk=it["risk"], notional=q * e, exit=t.exit_price, reason=t.exit_reason,
-                       exit_time=t.exit_time, gross=g1, charges=c1["total"], net=g1 - c1["total"],
-                       gross0=g0, net0=g0 - c0["total"], turnover=c1["turnover"],
-                       net_b=gb - cb["total"], stopped=stopped, mfe_R=mfe)
+            rec = {
+                "variant": cand_v,
+                "cand": r.cand,
+                "day": day,
+                "time": r.time,
+                "symbol": t.symbol,
+                "side": dirn,
+                "ref": e,
+                "qty": q,
+                "risk": it["risk"],
+                "notional": q * e,
+                "exit": t.exit_price,
+                "reason": t.exit_reason,
+                "exit_time": t.exit_time,
+                "gross": g1,
+                "charges": c1["total"],
+                "net": g1 - c1["total"],
+                "gross0": g0,
+                "net0": g0 - c0["total"],
+                "turnover": c1["turnover"],
+                "net_b": gb - cb["total"],
+                "stopped": stopped,
+                "mfe_R": mfe,
+            }
             rec.update({f"chg_{x}": c1[x] for x in ("brk", "stt", "exch", "sebi", "stamp", "gst")})
             rec.update({f"r{str(x).replace('.', '_')}": x in reach for x in (0.5, 1.0, 1.5, 2.0)})
             rows.append(rec)
@@ -198,4 +273,11 @@ if __name__ == "__main__":
             continue
         T = run(E[E.cand == cd])
         T.to_parquet(out, index=False)
-        print(cd, period, len(T), "trades", T.groupby("variant").net.mean().round(1).to_dict() if len(T) else {}, flush=True)
+        print(
+            cd,
+            period,
+            len(T),
+            "trades",
+            T.groupby("variant").net.mean().round(1).to_dict() if len(T) else {},
+            flush=True,
+        )
