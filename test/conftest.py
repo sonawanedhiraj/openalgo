@@ -91,6 +91,8 @@ _DB_ENV = {
     "SANDBOX_DATABASE_URL": f"sqlite:///{_TMP_DB_DIR}/sandbox.db",
     # historify is DuckDB and reads a bare filesystem path, not a sqlite:/// URL.
     "HISTORIFY_DATABASE_PATH": f"{_TMP_DB_DIR}/historify.duckdb",
+    # options_history (issue #794) is DuckDB too; bare path.
+    "OPTIONS_HISTORY_DATABASE_PATH": f"{_TMP_DB_DIR}/options_history.duckdb",
 }
 
 for _k, _v in _DB_ENV.items():
