@@ -445,7 +445,7 @@ npm run format
 
 ### Database Architecture
 
-OpenAlgo uses **6 separate databases** for isolation:
+OpenAlgo uses **7 separate databases** for isolation:
 
 - `db/openalgo.db` - Main database (users, orders, positions, settings)
 - `db/logs.db` - Traffic and API logs
@@ -453,6 +453,7 @@ OpenAlgo uses **6 separate databases** for isolation:
 - `db/health.db` - Health monitoring data
 - `db/sandbox.db` - Sandbox trading mode (isolated from live trading)
 - `db/historify.duckdb` - Historical market data (DuckDB)
+- `db/options_history.duckdb` - Expired-option intraday bars from Dhan (DuckDB, issue #794). Separate from historify on purpose, and NOT opened by the Flask app: only the backfill CLI and research code use it. The path comes from `OPTIONS_HISTORY_DATABASE_PATH`, which `test/conftest.py` redirects. Plan: `docs/design/dhan_options_history_plan.md`
 
 Each database has its own initialization function in `/database/`.
 
@@ -843,7 +844,7 @@ pushes — alert-only, no block. See `.github/workflows/README.md`.
 
 Every `database/*.py` module binds its SQLAlchemy `engine` to
 `os.getenv("DATABASE_URL")` (and `LOGS_/LATENCY_/HEALTH_/SANDBOX_DATABASE_URL`,
-`HISTORIFY_DATABASE_PATH`) **at import time**, and `.env` points `DATABASE_URL` at
+`HISTORIFY_DATABASE_PATH`, `OPTIONS_HISTORY_DATABASE_PATH`) **at import time**, and `.env` points `DATABASE_URL` at
 the live `db/openalgo.db`. The single load-bearing guard that stops pytest from
 ever touching those live DBs is **[`test/conftest.py`](test/conftest.py)**. Do not
 weaken it.
