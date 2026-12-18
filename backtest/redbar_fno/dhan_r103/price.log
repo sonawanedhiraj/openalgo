@@ -1,0 +1,68 @@
+
+===== book_strike =====
+status (all 1,227 candidates): {'ok': 924, 'out_of_band_entry': 94, 'no_bars': 86, 'exit_intrinsic': 56, 'unfillable_entry': 43, 'no_trade_after_exit': 24}
+status (R101 book): {'ok': 853, 'out_of_band_entry': 90, 'no_bars': 80, 'exit_intrinsic': 54, 'unfillable_entry': 38, 'no_trade_after_exit': 23}
+                                           trades        win             net         mean       median           maxdd       cagr    sharpe green_months
+R101 book, all (BS)                          1138   45.43058  1151072.711143  1011.487444  -503.302701  -118025.407951  47.049105  1.588364        23/35
+priced strict (BS)                            853  41.148886  -333329.973984  -390.773709 -1137.202868  -403237.838585 -36.519223 -1.003009        16/35
+priced strict (REAL)                          853  37.631887 -1020075.463991  -1195.86807 -1594.295646 -1079112.944658        NaN -2.821037         7/35
+priced + intrinsic exits (BS)                 907  44.432194   669733.301767   738.404963  -706.031149  -110523.616518  31.666279  1.148434        23/35
+priced + intrinsic exits (REAL)               907  39.801544  -549957.473589  -606.347821 -1399.587846  -649693.820205        NaN -1.121052        11/35
+priced + intrinsic/bhav-close exits (REAL)    907  40.904079  -178635.358845  -196.951884 -1256.864665  -305866.498555 -16.396905 -0.396995        15/35
+monthly stop on REAL (REAL)                   783  38.825032  -622776.038186  -795.371696 -1554.781216  -681813.518853        NaN -1.515035        10/35
+BS - REAL per trade @1% (priced+intrinsic): mean 1345 median 752 n=907; strict mean 805
+sign agreement 89%
+entry BS/real-1 % p25/50/75 [-7.6, -3.1, 1.4] | exit [-2.6, -0.0, 2.7]
+  real0: net -39,582 mean -44
+  real5: net -339,028 mean -374
+  real10: net -549,957 mean -606
+  real20: net -971,816 mean -1,071
+        n        bs      real  bs_win  real_win
+date
+2024  150   80537.0 -168589.0    39.0      35.0
+2025  340  232435.0 -116253.0    46.0      41.0
+2026  417  356762.0 -265116.0    45.0      41.0
+          n  bs_mean  real_mean
+reason
+be       34   -523.0    -1898.0
+sl      171  -6617.0    -6929.0
+tgt      44  19851.0    14884.0
+time    658   1437.0       68.0
+UNPRICED in R101 book: 231 trades, BS net 481,339 (mean 2,084); mix {'out_of_band_entry': 90, 'no_bars': 80, 'unfillable_entry': 38, 'no_trade_after_exit': 23}; reasons {'time': 163, 'sl': 40, 'tgt': 16, 'be': 12}
+noise: median premium Rs21,232; per-fill median 0.26% / p95 2.5% (#798) -> per trade ~Rs78 typical, ~Rs748 p95; aggregate 1-sd ~Rs13,016
+entry wait (min) mean 0.31, exit wait mean 1.72 max 98
+
+===== dhan_atm1 =====
+status (all 1,227 candidates): {'ok': 943, 'no_bars': 86, 'out_of_band_entry': 63, 'exit_intrinsic': 57, 'unfillable_entry': 52, 'no_trade_after_exit': 26}
+status (R101 book): {'ok': 870, 'no_bars': 80, 'out_of_band_entry': 60, 'exit_intrinsic': 55, 'unfillable_entry': 49, 'no_trade_after_exit': 24}
+                                           trades        win             net         mean       median           maxdd       cagr    sharpe green_months
+R101 book, all (BS)                          1138   45.43058  1151072.711143  1011.487444  -503.302701  -118025.407951  47.049105  1.588364        23/35
+priced strict (BS)                            870  41.149425  -293537.079197  -337.398942 -1126.688822   -398090.55257 -29.766682 -0.811752        16/35
+priced strict (REAL)                          870  37.241379 -1048662.118833 -1205.358757 -1647.109743 -1083706.751648        NaN  -2.65349         6/35
+priced + intrinsic exits (BS)                 925  44.324324   758148.396625   819.619888  -672.985118  -103594.627701  33.965462  1.158846        22/35
+priced + intrinsic exits (REAL)               925  39.027027  -590419.356113  -638.291196 -1449.904861  -729362.356724        NaN -1.126434        10/35
+priced + intrinsic/bhav-close exits (REAL)    925  39.675676  -391248.968328  -422.971858 -1400.342672  -543124.217154 -47.232597 -0.772063        11/35
+monthly stop on REAL (REAL)                   802  38.029925  -628502.376743  -783.668799 -1589.585503  -734503.842612        NaN -1.381949         9/35
+BS - REAL per trade @1% (priced+intrinsic): mean 1458 median 810 n=925; strict mean 868
+sign agreement 89%
+entry BS/real-1 % p25/50/75 [-9.6, -4.1, 1.3] | exit [-4.5, -0.3, 2.9]
+  real0: net -56,373 mean -61
+  real5: net -369,089 mean -399
+  real10: net -590,419 mean -638
+  real20: net -1,033,079 mean -1,117
+        n        bs      real  bs_win  real_win
+date
+2024  165  206930.0 -114351.0    41.0      36.0
+2025  346  187569.0 -150407.0    45.0      39.0
+2026  414  363649.0 -325662.0    45.0      40.0
+          n  bs_mean  real_mean
+reason
+be       36   -560.0    -1745.0
+sl      176  -6583.0    -7096.0
+tgt      48  20962.0    16025.0
+time    665   1400.0      -72.0
+UNPRICED in R101 book: 213 trades, BS net 392,924 (mean 1,845); mix {'no_bars': 80, 'out_of_band_entry': 60, 'unfillable_entry': 49, 'no_trade_after_exit': 24}; reasons {'time': 156, 'sl': 35, 'tgt': 12, 'be': 10}
+noise: median premium Rs21,990; per-fill median 0.26% / p95 2.5% (#798) -> per trade ~Rs81 typical, ~Rs775 p95; aggregate 1-sd ~Rs13,521
+entry wait (min) mean 0.29, exit wait mean 1.71 max 98
+
+spot dev (historify entry vs Dhan spot) %: {'count': 1133.0, 'mean': -0.25, 'std': 1.09, 'min': -9.59, '5%': -2.44, '50%': -0.01, '95%': 0.37, 'max': 1.23}
