@@ -453,7 +453,7 @@ OpenAlgo uses **7 separate databases** for isolation:
 - `db/health.db` - Health monitoring data
 - `db/sandbox.db` - Sandbox trading mode (isolated from live trading)
 - `db/historify.duckdb` - Historical market data (DuckDB)
-- `db/options_history.duckdb` - Expired-option intraday bars from Dhan (DuckDB, issue #794). Separate from historify on purpose, and NOT opened by the Flask app: only the backfill CLI and research code use it. The path comes from `OPTIONS_HISTORY_DATABASE_PATH`, which `test/conftest.py` redirects. Plan: `docs/design/dhan_options_history_plan.md`
+- `db/options_history.duckdb` - Expired-option intraday bars from Dhan (DuckDB, issue #794). Separate from historify on purpose, and NOT opened by the Flask app: only research code and the backfill CLI use it. The CLI is `uv run python -m services.options_history_backfill` (issue #796). It needs a fresh 24 h Dhan token in `DHAN_BROKER_API_KEY`, resumes from `options_fetch_log`, and runs `--dry-run` for the call count and ETA. The path comes from `OPTIONS_HISTORY_DATABASE_PATH`, which `test/conftest.py` redirects. Plan: `docs/design/dhan_options_history_plan.md`
 
 Each database has its own initialization function in `/database/`.
 
