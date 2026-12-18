@@ -1,6 +1,8 @@
 # Plan: historical (expired) options data from Dhan into a separate DuckDB
 
-Status: PLAN; phase 0 (live probe) done, nothing built. Date: 2026-12-18.
+Status: phase 0 (probe) done; phase 1 DB module = #794 / PR #795; phase 2 client + backfill CLI = #796. Date: 2026-12-18.
+
+**Run it:** `uv run python -m services.options_history_backfill --underlyings NIFTY,BANKNIFTY --from 2021-12-20 --to 2026-12-17 --strikes 10 --dry-run` (drop `--dry-run` to fetch). It defaults to WEEK for NIFTY/SENSEX and MONTH otherwise (`--flag` overrides), and offsets are fetched nearest-ATM first. Smoke 2026-12-18: NIFTY + RELIANCE, ATM±1 CE/PE, 10–11 Dec, came to 12 calls and 9,357 bars. The NIFTY ATM CE matched the probe bar for bar, and a re-run planned 0 calls. Even RELIANCE's ATM CE had 168 of 780 minutes with zero volume, so the `traded` flag matters for stock options.
 
 ## Why
 
