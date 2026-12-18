@@ -2,6 +2,8 @@
 
 Status: phase 0 (probe) done; phase 1 DB module = #794 / PR #795; phase 2 client + backfill CLI = #796. Date: 2026-12-18.
 
+**Phase 3 (#798) verdict: same data as Kite** ([cross-check](../research/data/2026-12-18_dhan_vs_kite_option_bars.md); 92,164 matched minutes). Volume totals agree within 0.3%, OI is equal 99.7% of the time, and closes show unbiased noise (median 0–0.26%, p95 0.5–2.5%). Backtests must follow three rules: (1) fill at **closes**, never opens; (2) never fill on a `traded=false` bar, because about a quarter of them had real trades and some padded prices were more than 20% stale; (3) budget that per-fill noise.
+
 **Run it:** `uv run python -m services.options_history_backfill --underlyings NIFTY,BANKNIFTY --from 2021-12-20 --to 2026-12-17 --strikes 10 --dry-run` (drop `--dry-run` to fetch). It defaults to WEEK for NIFTY/SENSEX and MONTH otherwise (`--flag` overrides), and offsets are fetched nearest-ATM first. Smoke 2026-12-18: NIFTY + RELIANCE, ATM±1 CE/PE, 10–11 Dec, came to 12 calls and 9,357 bars. The NIFTY ATM CE matched the probe bar for bar, and a re-run planned 0 calls. Even RELIANCE's ATM CE had 168 of 780 minutes with zero volume, so the `traded` flag matters for stock options.
 
 ## Why
