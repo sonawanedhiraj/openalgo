@@ -1,0 +1,61 @@
+signals evaluated 3911 taken 54 need_fetch 542
+skips {'max_trades': 2444, 'oi_below_broker_min': 751, 'not_fetched': 539, 'not_in_fno': 120, '': 54, 'no_option_contract': 3}
+taken status {'priced': 53, 'no_dhan_security_id': 1}
+fallbacks {'': 47, 'exit_beyond_band;': 6, 'f_unadjusted;': 1}
+== iteration 1 need_fetch=542 11:33
+token valid until 2026-12-19 22:28; start 11:33:48
+planned=3794 ok=3750 empty=44 errors=0 bars=1382733
+{'bars': 1931631, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 183, 'fetch_log': {'ok': 5224, 'empty': 208, 'error': 10}}
+signals evaluated 3911 taken 326 need_fetch 153
+skips {'max_trades': 1680, 'oi_below_broker_min': 1007, 'monthly_stop': 618, '': 326, 'not_fetched': 153, 'not_in_fno': 125, 'no_option_contract': 2}
+taken status {'priced': 323, 'out_of_band_entry': 2, 'no_dhan_security_id': 1}
+fallbacks {'': 304, 'exit_beyond_band;': 19, 'exit_bhav;': 2, 'f_unadjusted;': 1}
+== iteration 2 need_fetch=153 12:38
+token valid until 2026-12-19 22:28; start 12:38:20
+planned=1071 ok=1059 empty=12 errors=0 bars=385181
+{'bars': 2316812, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 188, 'fetch_log': {'empty': 220, 'ok': 6283, 'error': 10}}
+signals evaluated 3911 taken 415 need_fetch 51
+skips {'max_trades': 1526, 'oi_below_broker_min': 1133, 'monthly_stop': 654, '': 415, 'not_in_fno': 130, 'not_fetched': 51, 'no_option_contract': 2}
+taken status {'priced': 410, 'out_of_band_entry': 4, 'no_dhan_security_id': 1}
+fallbacks {'': 388, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 3 need_fetch=51 12:57
+token valid until 2026-12-19 22:28; start 12:57:23
+planned=357 ok=356 empty=1 errors=0 bars=128936
+{'bars': 2445748, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 194, 'fetch_log': {'ok': 6639, 'error': 10, 'empty': 221}}
+signals evaluated 3911 taken 436 need_fetch 17
+skips {'max_trades': 1435, 'oi_below_broker_min': 1155, 'monthly_stop': 736, '': 436, 'not_in_fno': 130, 'not_fetched': 17, 'no_option_contract': 2}
+taken status {'priced': 431, 'out_of_band_entry': 4, 'no_dhan_security_id': 1}
+fallbacks {'': 409, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 4 need_fetch=17 13:04
+token valid until 2026-12-19 22:28; start 13:04:28
+planned=119 ok=116 empty=3 errors=0 bars=40450
+{'bars': 2486198, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 194, 'fetch_log': {'ok': 6755, 'empty': 224, 'error': 10}}
+signals evaluated 3911 taken 442 need_fetch 7
+skips {'max_trades': 1420, 'oi_below_broker_min': 1160, 'monthly_stop': 749, '': 442, 'not_in_fno': 131, 'not_fetched': 7, 'no_option_contract': 2}
+taken status {'priced': 436, 'out_of_band_entry': 5, 'no_dhan_security_id': 1}
+fallbacks {'': 415, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 5 need_fetch=7 13:07
+token valid until 2026-12-19 22:28; start 13:07:35
+planned=49 ok=49 empty=0 errors=0 bars=17031
+{'bars': 2503229, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 194, 'fetch_log': {'empty': 224, 'error': 10, 'ok': 6804}}
+signals evaluated 3911 taken 448 need_fetch 3
+skips {'max_trades': 1435, 'oi_below_broker_min': 1177, 'monthly_stop': 715, '': 448, 'not_in_fno': 131, 'not_fetched': 3, 'no_option_contract': 2}
+taken status {'priced': 442, 'out_of_band_entry': 5, 'no_dhan_security_id': 1}
+fallbacks {'': 421, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 6 need_fetch=3 13:09
+token valid until 2026-12-19 22:28; start 13:09:33
+planned=21 ok=19 empty=2 errors=0 bars=6801
+{'bars': 2510030, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 194, 'fetch_log': {'ok': 6823, 'error': 10, 'empty': 226}}
+signals evaluated 3911 taken 449 need_fetch 1
+skips {'max_trades': 1432, 'oi_below_broker_min': 1181, 'monthly_stop': 715, '': 449, 'not_in_fno': 131, 'no_option_contract': 2, 'not_fetched': 1}
+taken status {'priced': 443, 'out_of_band_entry': 5, 'no_dhan_security_id': 1}
+fallbacks {'': 422, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 7 need_fetch=1 13:10
+token valid until 2026-12-19 22:28; start 13:11:02
+planned=7 ok=6 empty=1 errors=0 bars=2156
+{'bars': 2512186, 'first_ts': datetime.datetime(2026, 1, 1, 9, 15), 'last_ts': datetime.datetime(2026, 12, 18, 15, 44), 'underlyings': 194, 'fetch_log': {'error': 10, 'empty': 227, 'ok': 6829}}
+signals evaluated 3911 taken 449 need_fetch 0
+skips {'max_trades': 1427, 'oi_below_broker_min': 1187, 'monthly_stop': 715, '': 449, 'not_in_fno': 131, 'no_option_contract': 2}
+taken status {'priced': 443, 'out_of_band_entry': 5, 'no_dhan_security_id': 1}
+fallbacks {'': 422, 'exit_beyond_band;': 23, 'exit_bhav;': 3, 'f_unadjusted;': 1}
+== iteration 8 need_fetch=0 13:12
