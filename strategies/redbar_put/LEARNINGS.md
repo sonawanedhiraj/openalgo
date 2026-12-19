@@ -31,3 +31,19 @@
 - Live gate unchanged (≥ 60 real fills, net > 0, slippage < ₹1,000/trade), but
   the backtest prior is now a loss. Report:
   `docs/research/strategy/redbar_put/2026-12-19_r103_redbar_real_dhan_option_prices.md`.
+
+## 2026-12-19: R104, live rules on 2026 with the data gaps closed (issue #802)
+
+- The operator called R103 inconclusive because 213 trades had no price, so 2026
+  was replayed with the CURRENT live rules and real Dhan bars. 443 of 449 taken
+  trades are priced (98.7%). On the same trades BS says +₹2.65L and real prices
+  say **−₹55k** at 1% slip/leg. The book breaks even near 0.72% slip/leg.
+- The **OI ≥ 500-lot rule decides the trade set**: 1,187 signals were skipped
+  because the ITM1 put was too thin. R101 never applied it.
+- Dhan serves next-month (code 2) stock options. R103's roll gaps were a fetch
+  problem, not a Dhan limit.
+- The P&L hinges on a few deep-ITM winners (23 trades, +₹3.34L, priced at an
+  intrinsic/bhav floor). The other 417 trades lose ₹4.1L.
+- What the live sandbox must show before going live: measured entry slippage per
+  leg below ~0.7% of premium. Report:
+  `docs/research/strategy/redbar_put/2026-12-19_r104_redbar_live_rules_2026_dhan.md`.
