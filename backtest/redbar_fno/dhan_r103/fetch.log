@@ -1,0 +1,50 @@
+candidates 1227 code counts {1: 1056, 2: 171}
+[2026-12-18 23:21:01,066] INFO in options_history_db: options_history DuckDB opened: path=C:/workspace/ai-trade-agent/openalgo/db/options_history.duckdb
+[2026-12-18 23:21:08,365] WARNING in options_history_backfill: scrip master: 0 rows for ICICIPRULI; skipped
+no Dhan id: ['ICICIPRULI']
+db=C:/workspace/ai-trade-agent/openalgo/db/options_history.duckdb calls_to_make=8568 ~36 min
+token valid until 2026-12-19 22:28; start 23:21:08
+  200/8568 2024-02-13 (planned=8568 ok=169 empty=31 errors=0 bars=55253) ~35 min left
+  400/8568 2024-04-05 (planned=8568 ok=320 empty=80 errors=0 bars=107664) ~34 min left
+  600/8568 2024-05-22 (planned=8568 ok=508 empty=92 errors=0 bars=177731) ~33 min left
+  800/8568 2024-06-24 (planned=8568 ok=677 empty=123 errors=0 bars=240173) ~32 min left
+  1000/8568 2024-07-31 (planned=8568 ok=844 empty=156 errors=0 bars=299955) ~32 min left
+  1200/8568 2024-09-10 (planned=8568 ok=994 empty=206 errors=0 bars=354081) ~31 min left
+  1400/8568 2024-10-30 (planned=8568 ok=1124 empty=276 errors=0 bars=402200) ~30 min left
+  1600/8568 2024-12-05 (planned=8568 ok=1254 empty=346 errors=0 bars=450604) ~29 min left
+  1800/8568 2025-01-15 (planned=8568 ok=1454 empty=346 errors=0 bars=518602) ~28 min left
+  2000/8568 2025-01-31 (planned=8568 ok=1608 empty=392 errors=0 bars=563810) ~27 min left
+  2200/8568 2025-02-27 (planned=8568 ok=1771 empty=429 errors=0 bars=614973) ~27 min left
+  2400/8568 2025-04-21 (planned=8568 ok=1926 empty=474 errors=0 bars=664453) ~26 min left
+  2600/8568 2025-05-15 (planned=8568 ok=2069 empty=531 errors=0 bars=715176) ~25 min left
+  2800/8568 2025-06-02 (planned=8568 ok=2178 empty=622 errors=0 bars=750337) ~24 min left
+  3000/8568 2025-06-19 (planned=8568 ok=2370 empty=630 errors=0 bars=817184) ~23 min left
+  3200/8568 2025-07-16 (planned=8568 ok=2521 empty=679 errors=0 bars=860863) ~22 min left
+  3400/8568 2025-08-08 (planned=8568 ok=2721 empty=679 errors=0 bars=932897) ~22 min left
+  3600/8568 2025-08-28 (planned=8568 ok=2921 empty=679 errors=0 bars=1007880) ~21 min left
+  3800/8568 2025-09-15 (planned=8568 ok=3121 empty=679 errors=0 bars=1082880) ~20 min left
+  4000/8568 2025-10-17 (planned=8568 ok=3321 empty=679 errors=0 bars=1157880) ~19 min left
+  4200/8568 2025-11-06 (planned=8568 ok=3521 empty=679 errors=0 bars=1232880) ~18 min left
+  4400/8568 2025-11-19 (planned=8568 ok=3721 empty=679 errors=0 bars=1307880) ~18 min left
+  4600/8568 2025-12-05 (planned=8568 ok=3920 empty=680 errors=0 bars=1379693) ~17 min left
+  4800/8568 2025-12-29 (planned=8568 ok=4119 empty=681 errors=0 bars=1453072) ~16 min left
+  5000/8568 2026-01-27 (planned=8568 ok=4318 empty=682 errors=0 bars=1525376) ~15 min left
+  5200/8568 2026-02-06 (planned=8568 ok=4516 empty=684 errors=0 bars=1596953) ~14 min left
+  5400/8568 2026-02-17 (planned=8568 ok=4715 empty=685 errors=0 bars=1668970) ~14 min left
+  5600/8568 2026-04-07 (planned=8568 ok=4913 empty=687 errors=0 bars=1736619) ~13 min left
+  5800/8568 2026-05-05 (planned=8568 ok=5111 empty=689 errors=0 bars=1806826) ~12 min left
+  6000/8568 2026-05-20 (planned=8568 ok=5311 empty=689 errors=0 bars=1879403) ~11 min left
+  6200/8568 2026-06-01 (planned=8568 ok=5510 empty=690 errors=0 bars=1949520) ~10 min left
+  6400/8568 2026-06-19 (planned=8568 ok=5704 empty=696 errors=0 bars=2018786) ~9 min left
+  6600/8568 2026-07-03 (planned=8568 ok=5904 empty=696 errors=0 bars=2086520) ~8 min left
+  6800/8568 2026-07-20 (planned=8568 ok=6093 empty=707 errors=0 bars=2153903) ~8 min left
+  7000/8568 2026-07-31 (planned=8568 ok=6291 empty=709 errors=0 bars=2225735) ~7 min left
+  7200/8568 2026-08-12 (planned=8568 ok=6489 empty=711 errors=0 bars=2300315) ~6 min left
+  7400/8568 2026-08-21 (planned=8568 ok=6685 empty=715 errors=0 bars=2371564) ~5 min left
+  7600/8568 2026-09-02 (planned=8568 ok=6883 empty=717 errors=0 bars=2442295) ~4 min left
+  7800/8568 2026-09-11 (planned=8568 ok=7076 empty=724 errors=0 bars=2512507) ~3 min left
+  8000/8568 2026-10-07 (planned=8568 ok=7275 empty=725 errors=0 bars=2586984) ~2 min left
+  8200/8568 2026-10-22 (planned=8568 ok=7475 empty=725 errors=0 bars=2662221) ~2 min left
+  8400/8568 2026-10-30 (planned=8568 ok=7670 empty=730 errors=0 bars=2733766) ~1 min left
+planned=8568 ok=7838 empty=730 errors=0 bars=2796919
+{'bars': 2796919, 'first_ts': datetime.datetime(2024, 1, 2, 9, 15), 'last_ts': datetime.datetime(2026, 11, 13, 15, 39), 'underlyings': 195, 'fetch_log': {'empty': 730, 'ok': 7838}}
