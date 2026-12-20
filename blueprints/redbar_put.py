@@ -168,6 +168,27 @@ def days():
         return jsonify({"status": "error", "message": "days read failed"}), 500
 
 
+@redbar_put_bp.route("/api/pnl_curve", methods=["GET"])
+def pnl_curve():
+    """Intra-hold gross P&L of one day's real trades (``?date=``, default the
+    latest traded day) plus the traded dates to pick from."""
+    if not (_authed() or _session_ok()):
+        return _unauthorized()
+    try:
+        from database.redbar_put_db import traded_dates
+        from services.redbar_curve import build_curve
+
+        dates = traded_dates()
+        day = request.args.get("date") or (dates[0] if dates else None)
+        if day is not None and day not in dates:
+            return jsonify({"status": "error", "message": "no trades on that date"}), 404
+        curve = build_curve(day) if day else None
+        return jsonify({"status": "success", "data": {"dates": dates, "curve": curve}})
+    except Exception:
+        logger.exception("redbar pnl_curve endpoint failed")
+        return jsonify({"status": "error", "message": "curve build failed"}), 500
+
+
 @redbar_put_bp.route("/api/pause", methods=["POST"])
 def pause():
     """Hold new entries (durable runtime override). Exits still run."""

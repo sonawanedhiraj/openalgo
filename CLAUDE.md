@@ -2205,7 +2205,11 @@ re-decided). The stock-short counterfactual is journalled per trade (numbers
 only). Mode = the `/strategies` toggle (`resolve_order_mode`), default sandbox,
 no env flag. Config: single-row `redbar_config` (UI → `REDBAR_*` env seed →
 default) via the Settings card on `/strategies/redbar_put`.
-API: `/redbar_put/api/{status,config,trades,days,pause,resume}`.
+**Missed exits (#806).** Standby at 15:14 skips the flatten and its retry, and rehydrate reads today
+only. `services/redbar_curve.settle_unclosed` (EOD summary, 09:00 reset, boot) settles SANDBOX rows
+by replaying the strategy's rules over broker 1m bars; live rows only alert. The same module builds
+the intra-hold P&L card; finished days are stored in `redbar_curves` (Kite drops expired contracts).
+API: `/redbar_put/api/{status,config,trades,days,pnl_curve,pause,resume}`.
 Pre-registered live gate: `strategies/redbar_put/PLAN.md`.
 Tests: `test/test_redbar_put_service.py`, `test/test_redbar_put_blueprint.py`,
 `frontend/src/pages/strategies-dashboard/__tests__/RedbarPutCard.test.tsx`.

@@ -880,6 +880,38 @@ class RedbarPutService:
         with self._lock:
             self.day = self._empty_day()
         logger.info("redbar daily reset")
+        self.settle_missed_exits()
+
+    # ----- exits a sleeping PC missed (#806) ------------------------------- #
+    def settle_missed_exits(self) -> list[str]:
+        """Settle finished sessions' open sandbox rows, refresh those days'
+        summaries and store the curves of recent days. Never raises."""
+        if not self._journal:
+            return []
+        try:
+            from services import redbar_curve
+
+            db = self._db()
+            dates = redbar_curve.settle_unclosed(self._now(), self._be_at_r_for, self._alert)
+            today = self.trade_date()
+            for d in dates:
+                if d != today:  # today's summary is written by run_eod_summary
+                    db.upsert_day(d, summary_json=json.dumps(self._summary_for(d, 0)))
+            for d in db.traded_dates(limit=5):
+                if d < today:
+                    redbar_curve.build_curve(d, self._now())
+            return dates
+        except Exception:
+            logger.exception("redbar: settling missed exits raised")
+            return []
+
+    def _be_at_r_for(self, trade_date: str) -> float:
+        """The breakeven setting that day was armed with."""
+        row = self._db().get_day(trade_date)
+        try:
+            return float(json.loads(row.config_json)["be_at_r"])
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return float(self._safe_config()["be_at_r"])
 
     # ----- 09:20:20 arm --------------------------------------------------- #
     def _first_candles(self, universe: list[str], d: date) -> tuple[dict, dict]:
@@ -1547,31 +1579,9 @@ class RedbarPutService:
         rec = self._reconcile_pending(tds)
         if not self._journal:
             return {"status": "ok", "reconciled": rec}
+        self.settle_missed_exits()
         db = self._db()
-        rows = db.trades_for_date(tds)
-        real = [r for r in rows if r.fill == db.REAL_FILL and r.status != "skipped"]
-        closed = [r for r in real if r.status == "closed"]
-        nets = [n for n in (db.net_pnl_of_row(r) for r in closed) if n is not None]
-        shadow = [n for n in (db.shadow_net_of_row(r) for r in real) if n is not None]
-        slip = []
-        for r in real:
-            if r.entry_quote and r.entry_price:
-                slip.append(r.entry_price - r.entry_quote)
-            if r.exit_quote and r.exit_price:
-                slip.append(r.exit_quote - r.exit_price)
-        summary = {
-            "signals": len(rows),
-            "traded": len(real),
-            "closed": len(closed),
-            "paper": sum(1 for r in rows if r.fill == db.PAPER_FILL),
-            "skipped": sum(1 for r in rows if r.status == "skipped"),
-            "wins": sum(1 for n in nets if n > 0),
-            "net_pnl": round(sum(nets), 2),
-            "stock_shadow_net": round(sum(shadow), 2),
-            "slippage_per_unit_avg": round(sum(slip) / len(slip), 4) if slip else None,
-            "still_open": sum(1 for r in real if r.status in ("placed", "open")),
-            "reconciled": rec,
-        }
+        summary = self._summary_for(tds, rec)
         with self._lock:
             self.day["summary"] = summary
         db.upsert_day(tds, summary_json=json.dumps(summary))
@@ -1589,6 +1599,33 @@ class RedbarPutService:
                 + (f", STILL OPEN {summary['still_open']}" if summary["still_open"] else "")
             )
         return {"status": "ok", **summary}
+
+    def _summary_for(self, tds: str, rec: int) -> dict:
+        db = self._db()
+        rows = db.trades_for_date(tds)
+        real = [r for r in rows if r.fill == db.REAL_FILL and r.status != "skipped"]
+        closed = [r for r in real if r.status == "closed"]
+        nets = [n for n in (db.net_pnl_of_row(r) for r in closed) if n is not None]
+        shadow = [n for n in (db.shadow_net_of_row(r) for r in real) if n is not None]
+        slip = []
+        for r in real:
+            if r.entry_quote and r.entry_price:
+                slip.append(r.entry_price - r.entry_quote)
+            if r.exit_quote and r.exit_price:
+                slip.append(r.exit_quote - r.exit_price)
+        return {
+            "signals": len(rows),
+            "traded": len(real),
+            "closed": len(closed),
+            "paper": sum(1 for r in rows if r.fill == db.PAPER_FILL),
+            "skipped": sum(1 for r in rows if r.status == "skipped"),
+            "wins": sum(1 for n in nets if n > 0),
+            "net_pnl": round(sum(nets), 2),
+            "stock_shadow_net": round(sum(shadow), 2),
+            "slippage_per_unit_avg": round(sum(slip) / len(slip), 4) if slip else None,
+            "still_open": sum(1 for r in real if r.status in ("placed", "open")),
+            "reconciled": rec,
+        }
 
     def _reconcile_pending(self, tds: str) -> int:
         """Price any entry/exit whose fill was still pending (exit_order_id set,
@@ -1849,6 +1886,7 @@ def _start_boot_catchup(svc: RedbarPutService) -> None:
             elif FLATTEN_TIME <= t < time(15, 25):
                 logger.info("redbar boot catch-up: flattening")
                 svc.flatten()
+            svc.settle_missed_exits()
         except Exception:
             logger.exception("redbar boot catch-up raised")
         finally:

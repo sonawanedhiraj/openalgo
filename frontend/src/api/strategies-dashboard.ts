@@ -987,3 +987,37 @@ export async function saveRedbarConfig(
   )
   return res.data.data
 }
+
+/** `[minutes since midnight IST, gross ₹]` */
+export type RedbarCurvePoint = [number, number]
+
+export interface RedbarCurveTrade {
+  symbol: string
+  opt_symbol: string
+  quantity: number
+  exit_reason: string | null
+  closed: boolean
+  gross_pnl: number | null
+  available: boolean
+  points: RedbarCurvePoint[]
+  held: RedbarCurvePoint[]
+  held_gross: number | null
+}
+
+export interface RedbarCurveResponse {
+  dates: string[]
+  curve: {
+    date: string
+    exit_minute: number
+    trades: RedbarCurveTrade[]
+    portfolio: RedbarCurvePoint[]
+  } | null
+}
+
+export async function getRedbarCurve(date?: string): Promise<RedbarCurveResponse> {
+  const res = await webClient.get<{ status: string; data: RedbarCurveResponse }>(
+    `${REDBAR_BASE}/pnl_curve`,
+    { params: date ? { date } : undefined }
+  )
+  return res.data.data
+}
