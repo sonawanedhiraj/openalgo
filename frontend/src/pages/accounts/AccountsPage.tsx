@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { type AddAccountPayload, brokerAccountsApi, type ChildAccount } from '@/api/broker-accounts'
 import ChildOpen15Card from '@/components/accounts/ChildOpen15Card'
+import { DhanTokenCard } from '@/components/accounts/DhanTokenCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -564,6 +565,8 @@ export default function AccountsPage() {
       </Card>
 
       <ChildOpen15Card />
+
+      <DhanTokenCard />
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
