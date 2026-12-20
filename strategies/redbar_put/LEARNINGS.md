@@ -47,3 +47,16 @@
 - What the live sandbox must show before going live: measured entry slippage per
   leg below ~0.7% of premium. Report:
   `docs/research/strategy/redbar_put/2026-12-19_r104_redbar_live_rules_2026_dhan.md`.
+
+## 2026-12-20: R105, filtering the false signals does not save the put (issue #808)
+
+- The put needs the stock to fall about **0.51%** to break even; the average
+  real-priced trade fell 0.20%. None of 575 filter combinations reached 0.51% in
+  both 2024 and 2025.
+- Five rules were frozen, then scored on 2026 real put prices. Best: turnover
+  ≥ ₹500 cr and 5-day return ≥ 0, **+₹6k on 132 trades**, −₹50k without its best
+  three. The other four lose money. No filter was added.
+- **Lead, not a result:** the same rule as a stock short is positive after 0.10%
+  cost in every year 2021–26 (holdout +0.28% per trade, t 2.5; 2026 with live
+  exits +0.14%, t 1.0). Report:
+  `docs/research/strategy/redbar_put/2026-12-20_r105_redbar_signal_filters.md`.
