@@ -1166,7 +1166,7 @@ export function TradesAndDecisionsCard({ data }: { data: StrategyDetail }) {
                   {hasFinancials && (
                     <th
                       className="text-right px-3 py-2 font-medium text-muted-foreground"
-                      title="SPAN margin committed by the entry (BUY); released on the T+1 exit"
+                      title="Money committed by the entry: SPAN margin for futures, premium paid for bought options"
                     >
                       Capital
                     </th>
@@ -1290,6 +1290,7 @@ export function TradesAndDecisionsCard({ data }: { data: StrategyDetail }) {
                     )
                   }
                   const t = row.trade
+                  const capital = t.capital_inr ?? t.margin_inr
                   const isBuy = t.side === 'BUY' || t.side === 'LONG'
                   const netPnl = t.net_pnl
                   return (
@@ -1450,13 +1451,14 @@ export function TradesAndDecisionsCard({ data }: { data: StrategyDetail }) {
                         </td>
                       )}
                       {hasFinancials && (
-                        // Capital (SPAN margin) is committed by the entry (BUY) and
+                        // Bought options: capital_inr is the premium paid.
+                        // Futures: capital (SPAN margin) is committed by the entry (BUY) and
                         // released by the T+1 exit (SELL) — so show it on the entry
                         // leg only. On an exit the position is closing, and a merged
                         // multi-lot SELL carries just one leg's margin, which would
                         // under-report. P&L + round-trip charges live on the SELL.
                         <td className="px-3 py-1.5 text-right tabular-nums font-mono text-muted-foreground">
-                          {t.side === 'BUY' && t.margin_inr != null ? fmtInr(t.margin_inr) : '—'}
+                          {t.side === 'BUY' && capital != null ? fmtInr(capital) : '—'}
                         </td>
                       )}
                       {hasLLM && (

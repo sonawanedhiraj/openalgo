@@ -282,6 +282,14 @@ def net_pnl_of_row(row) -> float | None:
     return _pnl_from_fields(row)[1]
 
 
+def capital_of_row(row) -> float | None:
+    """Premium paid for a filled entry (fill price x filled quantity). ``None``
+    for paper, skipped or not-yet-verified rows, where no money was spent."""
+    if row.fill != REAL_FILL or row.entry_price is None or not row.entry_qty:
+        return None
+    return round(float(row.entry_price) * int(row.entry_qty), 2)
+
+
 def shadow_net_of_row(row) -> float | None:
     """The stock-short counterfactual, net of modelled MIS charges. Numbers only:
     no P&L consumer may add this to ``net_pnl_of_row``."""
@@ -408,6 +416,7 @@ def trade_to_dict(r) -> dict:
     out["be_armed"] = bool(out["be_armed"])
     out["expiry_rolled"] = bool(out["expiry_rolled"])
     out["net_pnl"] = net_pnl_of_row(r)
+    out["capital_inr"] = capital_of_row(r)
     out["shadow_net"] = shadow_net_of_row(r)
     qty = r.entry_qty if r.entry_qty is not None else r.quantity
     # a bought put ties up its premium; a refused or skipped one ties up nothing
