@@ -408,11 +408,20 @@ def main(argv: list[str] | None = None) -> int:
     if a.dry_run or not work:
         return 0
 
+    from services import dhan_token_service
     from services.dhan_options_client import DhanAuthError, DhanOptionsClient
 
+    dhan_token_service.init_tables()
     try:
         client = DhanOptionsClient(
-            rate_per_sec=a.rate, daily_cap=a.daily_cap, calls_already_today=calls_logged_today()
+            dhan_token_service.get_access_token(),
+            rate_per_sec=a.rate,
+            daily_cap=a.daily_cap,
+            calls_already_today=calls_logged_today(),
+            # Without a saved login there is nothing to refresh with: keep Dhan's own error.
+            token_provider=dhan_token_service.get_access_token
+            if dhan_token_service.is_configured()
+            else None,
         )
         client.check_token()
     except DhanAuthError as exc:

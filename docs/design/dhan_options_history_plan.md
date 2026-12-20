@@ -126,8 +126,9 @@ dhan_underlyings(symbol, segment, instrument, security_id, refreshed_at)
   token.
 - Uses its own token bucket at about 4 req/s, below the 5/s limit, so it does
   not share or starve the broker module's limiter.
-- Checks the token's `exp` **before** a run. Calls `/RenewToken` while the token
-  is alive and writes nothing back to `.env` automatically. On `807`/`809`
+- Checks the token's `exp` **before** a run. Since #804 a
+  missing or expiring token is generated via TOTP (`services/dhan_token_service.py`).
+  `/RenewToken` is not used: Dhan documents it only for tokens made on Dhan Web. On `807`/`809`
   (expired or invalid) or `806`/`DH-902` (no subscription), it stops the run
   loudly: these are not per-call retries.
 - Stops for the day at a configurable cap, default 90,000 calls, under the
@@ -201,5 +202,5 @@ with a `## Validation` section covering phase 3.
 
 ## Open questions for you
 1. ~~Is the Data API subscription active?~~ **Yes, confirmed by the probe.**
-2. **Token refresh:** will you paste a fresh 24 h token per run, or should the client do the API-key + secret generate flow, keeping the secret in `.env`?
+2. ~~Token refresh~~ **Done in #804:** generated from client ID + PIN + TOTP (`POST https://auth.dhan.co/app/generateAccessToken`), saved once on `/accounts`.
 3. **First scope:** NIFTY/BANKNIFTY/SENSEX at 1m, ±10 strikes, and which stocks over what window?

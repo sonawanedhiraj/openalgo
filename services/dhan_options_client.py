@@ -45,6 +45,7 @@ RATE_CODES = {"805", "DH-904"}
 DEFAULT_RATE_PER_SEC = 4.0  # under Dhan's 5/s
 DEFAULT_DAILY_CAP = 90_000  # under Dhan's 100,000/day
 MAX_RETRIES = 3
+TOKEN_REFRESH_MARGIN = timedelta(minutes=5)
 
 
 class DhanClientError(Exception):
@@ -137,20 +138,38 @@ class DhanOptionsClient:
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], datetime] = datetime.now,
+        token_provider: Callable[[str | None], str] | None = None,
     ):
+        """``token_provider(rejected)`` returns a valid token other than ``rejected``.
+
+        With one, a token that is about to expire or is refused is replaced
+        mid-run instead of stopping the run.
+        """
         token = (token if token is not None else os.getenv("DHAN_BROKER_API_KEY", "")).strip()
         if not token:
             raise DhanAuthError("DHAN_BROKER_API_KEY is not set")
-        claims = decode_token_claims(token)
-        self._token = token
-        self.client_id = str(claims.get("dhanClientId", ""))
-        self.expires_at = datetime.fromtimestamp(claims["exp"]) if "exp" in claims else None
+        self._token_provider = token_provider
+        self._set_token(token)
         self.daily_cap = int(daily_cap)
         self.calls_made = int(calls_already_today)
         self._http = http or httpx.Client(timeout=30)
         self._limiter = _RateLimiter(rate_per_sec, clock, sleep)
         self._sleep = sleep
         self._now = now
+
+    def _set_token(self, token: str) -> None:
+        claims = decode_token_claims(token)
+        self._token = token
+        self.client_id = str(claims.get("dhanClientId", ""))
+        self.expires_at = datetime.fromtimestamp(claims["exp"]) if "exp" in claims else None
+
+    def _refresh_token(self) -> bool:
+        """Swap in a fresh token. False without a provider; login failures raise."""
+        if self._token_provider is None:
+            return False
+        self._set_token(self._token_provider(self._token))
+        logger.info(f"Dhan token refreshed, valid until {self.expires_at}")
+        return True
 
     def __repr__(self) -> str:  # never show the token
         return f"DhanOptionsClient(client_id={self.client_id!r}, expires_at={self.expires_at})"
@@ -164,7 +183,8 @@ class DhanOptionsClient:
             raise DhanAuthError(
                 f"Dhan access token expires at {self.expires_at:%Y-%m-%d %H:%M} "
                 f"({'expired' if left.total_seconds() <= 0 else 'too soon'}); "
-                "generate a fresh token on web.dhan.co and update DHAN_BROKER_API_KEY"
+                "set up Dhan TOTP on the Accounts page, or paste a fresh token into "
+                "DHAN_BROKER_API_KEY"
             )
 
     def fetch_rolling(
@@ -197,11 +217,14 @@ class DhanOptionsClient:
             "fromDate": from_date.isoformat(),
             "toDate": to_date.isoformat(),
         }
+        if self.expires_at and self.expires_at - self._now() < TOKEN_REFRESH_MARGIN:
+            self._refresh_token()
         headers = {
             "access-token": self._token,
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
+        refreshed = False
         last_err: DhanClientError | None = None
         for attempt in range(MAX_RETRIES + 1):
             if self.calls_made >= self.daily_cap:
@@ -222,6 +245,10 @@ class DhanOptionsClient:
                 return parsed
             code, msg = _error_code(parsed)
             if code in AUTH_CODES or resp.status_code == 401:
+                if not refreshed and attempt < MAX_RETRIES and self._refresh_token():
+                    refreshed = True  # once per call: a second refusal stops the run
+                    headers["access-token"] = self._token
+                    continue
                 raise DhanAuthError(
                     f"Dhan rejected the token ({code}: {msg})", code, resp.status_code
                 )

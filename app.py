@@ -57,6 +57,7 @@ from blueprints.chartink import chartink_bp  # Import the chartink blueprint
 from blueprints.core import core_bp
 from blueprints.custom_straddle import custom_straddle_bp  # Import custom straddle blueprint
 from blueprints.dashboard import dashboard_bp
+from blueprints.dhan_data_token import dhan_data_token_bp  # Dhan data token via TOTP (#804)
 from blueprints.flow import flow_bp  # Import the flow blueprint
 from blueprints.futures_follow import futures_follow_bp  # futures_follow_cap50 observability
 from blueprints.gc_json import gc_json_bp
@@ -133,6 +134,7 @@ from database.broker_totp_db import init_db as ensure_broker_totp_tables_exists
 from database.chartink_db import init_db as ensure_chartink_tables_exists
 from database.daily_intent_db import init_db as ensure_daily_intent_tables_exists
 from database.data_health_db import init_db as ensure_data_health_tables_exists
+from database.dhan_token_db import init_db as ensure_dhan_token_tables_exists
 from database.flow_db import init_db as ensure_flow_tables_exists
 from database.futures_follow_db import init_db as ensure_futures_follow_tables_exists
 from database.futures_follow_eval_db import init_db as ensure_futures_follow_eval_tables_exists
@@ -360,6 +362,7 @@ def create_app(testing: bool = False):
     app.register_blueprint(oiprofile_bp)  # Register OI Profile blueprint
     app.register_blueprint(flow_bp)  # Register Flow blueprint
     app.register_blueprint(broker_credentials_bp)  # Register Broker credentials blueprint
+    app.register_blueprint(dhan_data_token_bp)  # Dhan data token via TOTP (#804)
     app.register_blueprint(broker_totp_bp)  # Broker external-TOTP helper (Zerodha 2FA code)
     app.register_blueprint(broker_auto_login_bp)  # Broker headless auto-login (issue #654)
     app.register_blueprint(broker_accounts_bp)  # Multi-account child accounts (#468)
@@ -744,6 +747,7 @@ def setup_environment(app):
                 ("Backtest DB", ensure_backtest_tables_exists),
                 ("Chartink DB", ensure_chartink_tables_exists),
                 ("Broker TOTP DB", ensure_broker_totp_tables_exists),
+                ("Dhan Data Token DB", ensure_dhan_token_tables_exists),
                 ("Broker Login Credentials DB", ensure_broker_login_credentials_tables_exists),
                 ("Broker Auto-Login Settings DB", ensure_broker_auto_login_settings_tables_exists),
                 ("Broker Accounts DB", ensure_broker_accounts_tables_exists),
