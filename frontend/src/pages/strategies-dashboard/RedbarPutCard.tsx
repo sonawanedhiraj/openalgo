@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RedbarCurveCard } from './RedbarCurveCard'
 
 // redbar_put — the strategy's own cards on /strategies/redbar_put: the operator
 // Settings form and today's 09:20 day verdict, qualifiers and held puts.
@@ -339,6 +340,7 @@ export function RedbarPutCard() {
     <div className="space-y-4" data-testid="redbar-cards">
       <SettingsCard />
       <TodayCard />
+      <RedbarCurveCard />
     </div>
   )
 }

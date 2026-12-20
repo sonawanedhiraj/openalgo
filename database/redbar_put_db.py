@@ -156,6 +156,17 @@ class RedbarDay(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class RedbarCurve(Base):
+    """A finished day's intra-hold P&L curve (#806). Stored because the broker
+    stops serving bars once the contract expires."""
+
+    __tablename__ = "redbar_curves"
+
+    trade_date = Column(String(10), primary_key=True)
+    payload_json = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class RedbarConfig(Base):
     """Single-row (id=1) UI-editable config. NULL = env seed, then code default."""
 
@@ -197,7 +208,7 @@ CONFIG_FIELDS = (
 
 
 def init_db() -> None:
-    """Create the three tables if missing (idempotent)."""
+    """Create the tables if missing (idempotent)."""
     try:
         Base.metadata.create_all(bind=engine)
         logger.info("redbar_* tables ready")
@@ -314,6 +325,38 @@ def open_trades(trade_date: str) -> list:
     )
 
 
+def unclosed_trades() -> list:
+    """REAL rows of ANY date still believed to hold a put."""
+    return _query(
+        lambda: db_session.query(RedbarTrade)
+        .filter(RedbarTrade.status.in_(("placed", "open")), RedbarTrade.fill == REAL_FILL)
+        .order_by(RedbarTrade.id)
+        .all(),
+        "unclosed_trades",
+        [],
+    )
+
+
+def traded_dates(limit: int = 60) -> list[str]:
+    """Dates with a filled REAL trade, newest first."""
+    return _query(
+        lambda: [
+            d
+            for (d,) in db_session.query(RedbarTrade.trade_date)
+            .filter(
+                RedbarTrade.fill == REAL_FILL,
+                RedbarTrade.status.in_(("open", "closed")),
+                RedbarTrade.entry_price.isnot(None),
+            )
+            .distinct()
+            .order_by(RedbarTrade.trade_date.desc())
+            .limit(limit)
+        ],
+        "traded_dates",
+        [],
+    )
+
+
 def recent_trades(limit: int = 50) -> list:
     return _query(
         lambda: db_session.query(RedbarTrade)
@@ -366,6 +409,11 @@ def trade_to_dict(r) -> dict:
     out["expiry_rolled"] = bool(out["expiry_rolled"])
     out["net_pnl"] = net_pnl_of_row(r)
     out["shadow_net"] = shadow_net_of_row(r)
+    qty = r.entry_qty if r.entry_qty is not None else r.quantity
+    # a bought put ties up its premium; a refused or skipped one ties up nothing
+    out["margin_inr"] = (
+        round(r.entry_price * qty, 2) if r.fill == REAL_FILL and r.entry_price and qty else None
+    )
     return out
 
 
@@ -399,6 +447,39 @@ def recent_days(limit: int = 30) -> list:
         .all(),
         "recent_days",
         [],
+    )
+
+
+def save_curve(trade_date: str, payload: dict) -> bool:
+    import json
+
+    try:
+        db_session.merge(RedbarCurve(trade_date=trade_date, payload_json=json.dumps(payload)))
+        db_session.commit()
+        return True
+    except Exception:
+        logger.exception("redbar: save_curve failed for %s", trade_date)
+        db_session.rollback()
+        return False
+    finally:
+        db_session.remove()
+
+
+def get_curve(trade_date: str) -> dict | None:
+    import json
+
+    def _q():
+        row = db_session.get(RedbarCurve, trade_date)
+        return json.loads(row.payload_json) if row else None
+
+    return _query(_q, "get_curve", None)
+
+
+def get_day(trade_date: str):
+    return _query(
+        lambda: db_session.query(RedbarDay).filter(RedbarDay.trade_date == trade_date).first(),
+        "get_day",
+        None,
     )
 
 

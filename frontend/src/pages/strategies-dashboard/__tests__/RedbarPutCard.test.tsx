@@ -12,10 +12,17 @@ const api = vi.hoisted(() => ({
   getRedbarConfig: vi.fn(),
   saveRedbarConfig: vi.fn(),
   getRedbarStatus: vi.fn(),
+  getRedbarCurve: vi.fn(),
 }))
 vi.mock('@/api/strategies-dashboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/strategies-dashboard')>()),
   ...api,
+}))
+
+// jsdom has no layout, so the real container never renders its chart
+vi.mock('recharts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('recharts')>()),
+  ResponsiveContainer: () => null,
 }))
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -105,6 +112,52 @@ describe('RedbarPutCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.getRedbarStatus.mockResolvedValue(STATUS)
+    api.getRedbarCurve.mockResolvedValue({ dates: [], curve: null })
+  })
+
+  it('shows the intra-hold curve totals and the held counterfactual', async () => {
+    api.getRedbarConfig.mockResolvedValue(cfg())
+    api.getRedbarCurve.mockResolvedValue({
+      dates: ['2026-12-02', '2026-12-01'],
+      curve: {
+        date: '2026-12-02',
+        exit_minute: 914,
+        portfolio: [
+          [565, 0],
+          [620, 14885],
+        ],
+        trades: [
+          {
+            symbol: 'TITAN',
+            opt_symbol: 'TITAN26DEC4650PE',
+            quantity: 175,
+            exit_reason: 'tgt',
+            closed: true,
+            gross_pnl: 14885,
+            available: true,
+            points: [
+              [565, 0],
+              [620, 14885],
+            ],
+            held: [
+              [620, 14885],
+              [914, 9000],
+            ],
+            held_gross: 9000,
+          },
+        ],
+      },
+    })
+    render(
+      <Wrapper>
+        <RedbarPutCard />
+      </Wrapper>
+    )
+    const legend = await screen.findByTestId('redbar-curve-legend')
+    expect(legend).toHaveTextContent('Portfolio +₹14,885')
+    expect(legend).toHaveTextContent('+₹14,885 (tgt) · if held +₹9,000')
+    await userEvent.selectOptions(screen.getByLabelText('Trade date'), '2026-12-01')
+    await waitFor(() => expect(api.getRedbarCurve).toHaveBeenLastCalledWith('2026-12-01'))
   })
 
   it('renders the settings and today verdict, qualifiers and held puts', async () => {

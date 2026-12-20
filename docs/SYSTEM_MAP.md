@@ -306,19 +306,19 @@ session that involves diagnostics, mid-market changes, or unexpected behavior.
 
   | Job | Time (IST) | Action |
   |---|---|---|
-  | `redbar_daily_reset` | 09:00 | Clear the day state |
+  | `redbar_daily_reset` | 09:00 | Clear the day state; settle sandbox exits missed on an earlier day (#806) and store recent P&L curves |
   | `redbar_arm` | 09:20:20 | First 5m candles (scanner aggregator, history API below 50% coverage); red-share / NIFTY-oversold / monthly-stop day verdict → `redbar_days`; rehydrates today's held puts after a restart |
   | `redbar_scan` | every 5 min at :20s, 09:25–14:30 | Qualifier closes below the POB level → BUY the ITM put (MIS MARKET, earliest `REDBAR_MAX_TRADES`); skipped signals journalled with the reason; entry verified through the order book (#626), refused → `fill='paper'` |
   | `redbar_flatten` | 15:14 | PROTECTED: SELL every put still held (book-flat → no SELL, #497) |
   | `redbar_flatten_retry` | 15:16 | PROTECTED: same pass for anything still held |
-  | `redbar_eod_summary` | 15:35 | Reconcile pending fills; day digest (net, quote-vs-fill slippage, stock-short shadow) + Telegram |
+  | `redbar_eod_summary` | 15:35 | Reconcile pending fills; settle sandbox exits a sleeping PC missed (`services/redbar_curve.py`, from broker 1m bars; live rows alert only, #806); day digest (net, quote-vs-fill slippage, stock-short shadow) + Telegram |
 
 - **Threads:**
   - `redbar-put-monitor` (loop while a put is held, one batched quote per
     `REDBAR_POLL_INTERVAL_S` for each put + its stock; marks itself `done`);
   - `redbar-put-boot` (one-shot): arms/rehydrates if booted 09:20:20–15:14,
     flattens if booted 15:14–15:25.
-- **DBs written:** `db/openalgo.db` → `redbar_config`, `redbar_days`,
+- **DBs written:** `db/openalgo.db` → `redbar_config`, `redbar_days`, `redbar_curves`,
   `redbar_trades`; `strategy_runtime_override` (pause); plus order rows in
   `db/sandbox.db` when sandbox.
 - **Status:** sandbox measurement deployment. Pre-registered gate:
@@ -842,6 +842,7 @@ logged-in browser session (never `@check_session_validity`).
 | `/redbar_put/api/config` | GET / POST | GET `{defaults, bounds, override, effective, sources, applies_at, day_config}`; POST validates (refuses out-of-bounds) and upserts the single `redbar_config` row; `null` clears a field; applies at the next 09:20:20 arm |
 | `/redbar_put/api/trades` | GET | Read-only: recent signal rows (traded, paper, skipped) or `?date=` one day |
 | `/redbar_put/api/days` | GET | Read-only: the per-day verdicts |
+| `/redbar_put/api/pnl_curve` | GET | Intra-hold gross P&L of one day's real trades (`?date=`, default latest) + traded dates (#806) |
 | `/redbar_put/api/pause` / `resume` | POST | Durable `strategy_runtime_override` pause holding new entries; exits are never gated |
 
 ### Unified daily intent (`strategy_daily_intent`)
