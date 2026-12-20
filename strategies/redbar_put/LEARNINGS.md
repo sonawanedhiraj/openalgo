@@ -71,3 +71,5 @@
   falls back by the close; daily closing IV never shows it.
 - Live entries cost a median 2.15% above the replay price (12 trades). That is worse than the 1% assumed.
 - Report: `docs/research/strategy/redbar_put/2026-12-20_r106_profit_booking_audit_bs_gap.md`.
+- **Mid-minute entry is noise, not bias.** 8 matched live trades (12-14, 12-17): live −₹22.7k vs replay −₹23.7k at 1%
+  slippage. Moving every entry inside its minute changes the 2026 result by only ₹2–4k (R106 addendum).

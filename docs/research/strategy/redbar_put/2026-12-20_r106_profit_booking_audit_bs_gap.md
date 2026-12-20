@@ -89,3 +89,29 @@ R105's filter results were not recomputed with the fixes; its rule C put result 
 The stock-short lead from R105 does not use option prices and is unaffected by the option-pricing fixes.
 
 Scripts: `backtest/redbar_fno/dhan_r106/`.
+
+## Addendum: does entering mid-minute explain the result?
+
+Live buys 20-26 seconds into the 09:25 minute; the replay fills at that minute's last traded price.
+
+**Live sandbox vs replay, 2026-12-14 and 12-17** (8 of 10 trades have the same strike in both; after charges):
+live -Rs22,698, replay -Rs20,715 at 0% slippage and -Rs23,698 at 1%. The gross difference is -Rs1,975: entries -Rs4,227
+(timing and spread together), exit prices +Rs495, different exit minute (MCX, INDIGO) +Rs1,757. Per trade the gap is
+-Rs907 to +Rs1,287. Excluded: IRFC (no Dhan bars for its strike) and TMPV (not in the replay book).
+2026-12-18 is left out: four of its five exits carry the 15:14:00 stamp and were filled in afterwards, not traded live. The fifth,
+PREMIERENE, is the largest single gap: live +Rs14,885, replay +Rs25,188 gross (target hit two minutes earlier live).
+
+**Across the full book** the median 09:25-type entry minute has a range of 2.6% (2024-25) and 3.3% (2026) of premium, but its
+close minus open averages +0.24% and 0.00%, so the error is large per trade and has no direction.
+
+| Net at 1% slippage | 2024-25 (523) | 2026 (443) |
+| --- | --- | --- |
+| entry at minute close (replay) | -Rs1.53L | -Rs1.42L |
+| entry at minute open | -Rs1.29L | -Rs1.38L |
+| entry ~22 s in (interpolated) | -Rs1.38L | -Rs1.39L |
+| random point in the minute, 90% of 300 runs | -1.61L to -1.34L | -1.59L to -1.33L |
+| always the minute's lowest price (impossible) | +Rs0.58L | +Rs0.51L |
+| stop/target exits at the minute's best price (impossible) | -Rs0.47L | -Rs0.30L |
+
+Conclusion: minute bars do not cause the loss. Limits: 8 matched trades; sandbox fills are simulated at the quoted bid/ask; the
+22-second price is interpolated because Dhan has no second-level history.
