@@ -60,3 +60,14 @@
   cost in every year 2021–26 (holdout +0.28% per trade, t 2.5; 2026 with live
   exits +0.14%, t 1.0). Report:
   `docs/research/strategy/redbar_put/2026-12-20_r105_redbar_signal_filters.md`.
+
+## 2026-12-20: R106, profit booking, audit and the BS gap (issue #812)
+
+- **Booking profit early does not help.** 31 exit variants, all negative in 2024-25 and 2026. The best on 2024-25
+  (+30% premium) loses ₹1.8L more than the live rules on 2026. It cuts the 37 big winners that pay for the rest.
+- **Corrected 2026 result: −₹1.42L at 1% slippage** (R104 said −₹55k). Bugs: wrong strike on unfetched rows, and a
+  monthly stop that counted trades not yet closed. The book is −₹45k at 0.5% and +₹52k at 0%.
+- **Why BS looked good:** 64–81% of the gap is the entry. IV is 1.5 points above the previous close at 09:25 and
+  falls back by the close; daily closing IV never shows it.
+- Live entries cost a median 2.15% above the replay price (12 trades). That is worse than the 1% assumed.
+- Report: `docs/research/strategy/redbar_put/2026-12-20_r106_profit_booking_audit_bs_gap.md`.
