@@ -26,3 +26,10 @@ Outputs go to `out/`.
     PYTHONPATH=. uv run python <this dir>/fetch_dhan_index_1m_year.py <this dir>/dhan_index_1m_2026.parquet 2025-12-01 2026-12-18 BANKNIFTY=25 SENSEX=51
     # then here:
     PYTHONIOENCODING=utf-8 uv run --project <main repo> python r109_dd_bnf_sensex.py
+
+## R110 (issue #819): the DD rules on 2025, all three indices (out-of-sample)
+
+    # from the main repo:
+    PYTHONPATH=. uv run python <this dir>/fetch_dhan_index_1m_year.py <this dir>/dhan_index_1m_2025.parquet 2024-12-01 2025-12-31 NIFTY=13 BANKNIFTY=25 SENSEX=51
+    # then here:
+    PYTHONIOENCODING=utf-8 uv run --project <main repo> python r110_dd_2025.py 2025
