@@ -116,7 +116,9 @@ def rsi(close: pd.Series, n: int) -> pd.Series:
     return 100 - 100 / (1 + up / dn.replace(0, np.nan))
 
 
-def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
+def add_indicators(df: pd.DataFrame, daily: pd.DataFrame | None = None) -> pd.DataFrame:
+    """daily: official daily bars (index = date, columns H, L, C). When given, the
+    pivots use the exchange's official close; otherwise yesterday's last 5m close."""
     df = df.copy()
     df["st"], df["st_dir"] = supertrend(df, ST_PERIOD, ST_MULT)
     df["rsi"] = rsi(df["close"], RSI_PERIOD)
@@ -125,7 +127,9 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df["bb_up"], df["bb_lo"] = mid + BB_STD * sd, mid - BB_STD * sd
 
     df["day"] = df["date"].dt.date
-    daily = df.groupby("day").agg(H=("high", "max"), L=("low", "min"), C=("close", "last"))
+    if daily is None:
+        daily = df.groupby("day").agg(H=("high", "max"), L=("low", "min"), C=("close", "last"))
+    daily = daily.sort_index()
     p = (daily["H"] + daily["L"] + daily["C"]) / 3
     piv = pd.DataFrame({"r1": 2 * p - daily["L"], "s1": 2 * p - daily["H"]}).shift(1)
     df = df.join(piv, on="day")

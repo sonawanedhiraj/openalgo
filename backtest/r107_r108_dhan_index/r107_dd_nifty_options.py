@@ -31,6 +31,7 @@ from common import (
     MAIN_REPO,
     OUT,
     load_options,
+    official_daily,
     option_leg_charges,
     slip_buy,
     slip_sell,
@@ -76,13 +77,13 @@ def signals() -> tuple[pd.DataFrame, dict]:
     spot = pd.concat([kite[kite.date < KITE_END], dh[dh.date >= KITE_END]], ignore_index=True)
     t_of = spot.date.dt.time
     spot = spot[(t_of >= sp.time(9, 15)) & (t_of <= sp.time(15, 25))].reset_index(drop=True)
-    df = sp.add_indicators(spot)
+    df = sp.add_indicators(spot, official_daily("NIFTY"))
     exp = sp.expiry_days(sorted(df["day"].unique()))
     t = sp.backtest(df)
     t["is_expiry_day"] = t["day"].isin(exp)
 
     # signal reproducibility: Dhan-only run vs Kite trades on the overlap window
-    dd = sp.add_indicators(dh)
+    dd = sp.add_indicators(dh, official_daily("NIFTY"))
     td = sp.backtest(dd)
     win = (pd.to_datetime(td.entry_time) >= "2026-10-15") & (
         pd.to_datetime(td.entry_time) < KITE_END

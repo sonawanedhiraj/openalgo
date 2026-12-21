@@ -20,7 +20,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 import spot_pass as sp
-from common import HERE, OPT_DB, OUT, load_options
+from common import HERE, OPT_DB, OUT, load_options, official_daily
 from r107_dd_nifty_options import Book
 from r109_dd_bnf_sensex import net, price_trades, tstat
 
@@ -93,7 +93,7 @@ def main(year: int = 2025):
     summary, pooled = [], []
     for u, c in CFG.items():
         spot = five_min(m1, u)
-        df = sp.add_indicators(spot)
+        df = sp.add_indicators(spot, official_daily(u))
         t = sp.backtest(df)
         t["is_expiry_day"] = pd.to_datetime(t["day"]).dt.date.isin(expiry_dates(u, start, end))
         t = t[pd.to_datetime(t.entry_time) >= start].reset_index(drop=True)

@@ -7,7 +7,10 @@ Reports (on dev):
 Inputs:
 - Option bars: `db/options_history.duckdb` (read-only), NIFTY/SENSEX WEEK `expiry_code 1`, ATM+-10.
 - Spot: the R101-DD Kite 5m cache (main repo `backtest/r101_dd_nifty/data/`), plus
-  `dhan_index_1m.parquet` (2026-10-01..12-18) and `dhan_index_daily.csv` (official closes, 2026).
+  `dhan_index_1m.parquet` (2026-10-01..12-18) and `dhan_index_daily.csv` (official daily OHLC,
+  NIFTY/BANKNIFTY/SENSEX 2024-12-01..2026-12-19: `fetch_dhan_index_daily.py out.csv FROM TO NIFTY=13 BANKNIFTY=25 SENSEX=51`).
+  The DD scripts (R107/R109/R110) take their R1/S1 pivots from this file's official close (2026-12-21 audit),
+  not from the last 5m bar of the day.
   Both were fetched with the two `fetch_dhan_index_*.py` scripts, run from the main repo with
   `PYTHONPATH=.` (they take an output path; token via `services.dhan_token_service`).
 - `spot_pass.py` / `build_5m.py` are copies of the untracked R101-DD spot-pass scripts, so the signal is unchanged.

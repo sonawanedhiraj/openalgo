@@ -21,7 +21,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 import spot_pass as sp
-from common import HERE, OUT, load_options, option_leg_charges, slip_buy, slip_sell
+from common import HERE, OUT, load_options, official_daily, option_leg_charges, slip_buy, slip_sell
 from r107_dd_nifty_options import Book
 
 YEAR_START, YEAR_END = "2026-01-01", "2026-12-19"
@@ -134,7 +134,7 @@ def main():
     for u, c in CFG.items():
         spot = five_min(u)
         days = sorted(spot["date"].dt.date.unique())
-        df = sp.add_indicators(spot)
+        df = sp.add_indicators(spot, official_daily(u))
         t = sp.backtest(df)
         t["is_expiry_day"] = pd.to_datetime(t["day"]).dt.date.isin(expiry_days(u, days))
         t = t[pd.to_datetime(t.entry_time) >= YEAR_START].reset_index(drop=True)
