@@ -61,6 +61,17 @@ had not traded, so the exit is an estimate. Results are % of stock value, 1% sli
 * Selling wins 63% of the time but the worst trade lost 8.3% of stock value, and it stays below the
   1.45 gate. Selling a straddle with no model at all has a similar profit factor (1.11).
 
+## Forward test (R115)
+
+The 65% rule is fixed on issue #829 and will be tested on results that did not exist when it was
+written, starting with the December 2026 quarter. Under 80 trades it can only stop or continue.
+
+```bash
+uv run --with pypdf --with fonttools python backtest/event_driven/forward_test.py --quarter 2026-12-31 --run
+```
+
+It runs from 2027-02-26, needs OpenAlgo stopped (it reads the price database) and places no orders.
+
 ## Limits
 
 As R113: no analyst estimates, no option-implied move, shorts costed as futures, current F&O list.

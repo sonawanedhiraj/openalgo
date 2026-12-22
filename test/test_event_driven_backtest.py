@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from backtest.event_driven import forward_test as fwd
+from backtest.event_driven import option_reprice as opt
 from backtest.event_driven import score_events as se
 from backtest.event_driven import simulate as sim
 from backtest.event_driven.build_dataset import (
@@ -356,3 +358,66 @@ def test_key_comes_from_env_file_first(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY")
     with pytest.raises(SystemExit, match="No key"):
         se.read_key(tmp_path)
+
+
+def forward_trades(gross):
+    ts = pd.date_range("2027-01-15 15:14", periods=len(gross), freq="D")
+    return pd.DataFrame({"gross_pct": gross, "charges_pct": 0.0, "exit_ts": ts})
+
+
+def test_forward_test_can_stop_but_not_pass_on_few_trades():
+    assert fwd.decide(pd.DataFrame())[0] == "CONTINUE"
+    assert fwd.decide(forward_trades([0.5] * 79))[0] == "STOP"  # exactly zero after slippage
+    assert fwd.decide(forward_trades([3.0] * 79))[0] == "CONTINUE"
+
+
+def test_forward_test_passes_only_when_every_condition_holds():
+    good = [2.5, 2.5, -0.5] * 30
+    assert fwd.decide(forward_trades(good))[0] == "PASS (paper trading only)"
+    assert fwd.decide(forward_trades([1.5, -0.5] * 45))[0] == "STOP"  # profit factor 1.0
+    lucky = [0.45] * 87 + [40.0] * 3
+    assert sim.profit_factor(np.array(lucky) - 0.5) > 1.45
+    assert fwd.decide(forward_trades(lucky))[0] == "STOP"  # three trades make all of it
+
+
+def test_forward_quarter_keeps_only_the_rules_trades(tmp_path):
+    row = {"problem": None, "move_to_entry_pct": 0.0, "ret_3": 2.0, "nifty_3": 0.0}
+    row["exit_ts_3"] = datetime(2027, 1, 20, 15, 14)
+    ids = ["yes", "unsure", "flat", "old_quarter"]
+    quarters = ["2026-12-31"] * 3 + ["2026-09-30"]
+    pd.DataFrame(
+        [{**row, "seq_id": i, "period_end": q} for i, q in zip(ids, quarters, strict=True)]
+    ).to_parquet(tmp_path / "priced.parquet")
+    answers = [("LONG", 65), ("LONG", 64), ("NO_TRADE", 90), ("LONG", 80)]
+    lines = [
+        json.dumps({"event_id": i, "direction": d, "confidence_pct": c})
+        for i, (d, c) in zip(ids, answers, strict=True)
+    ]
+    (tmp_path / f"scores_{fwd.MODEL}_{fwd.EFFORT}.jsonl").write_text("\n".join(lines))
+    assert fwd.quarter_trades(tmp_path, "2026-12-31")["seq_id"].tolist() == ["yes"]
+
+
+def test_forward_quarter_end():
+    assert fwd.is_quarter_end(date(2026, 12, 31)) and fwd.is_quarter_end(date(2027, 6, 30))
+    assert not fwd.is_quarter_end(date(2027, 1, 31)) and not fwd.is_quarter_end(date(2027, 3, 30))
+
+
+def test_option_contract_outlives_the_trade():
+    assert opt.monthly_expiry(2025, 7) == date(2025, 7, 31)  # Thursday
+    assert opt.monthly_expiry(2027, 1) == date(2027, 1, 26)  # Tuesday
+    assert opt.pick_expiry(date(2027, 1, 15), date(2027, 1, 19)) == (1, date(2027, 1, 26))
+    # Near month too close: next month, which becomes the near month after expiry.
+    assert opt.pick_expiry(date(2027, 1, 25), date(2027, 1, 28)) == (2, date(2027, 2, 23))
+    assert opt.exit_code(date(2027, 1, 25), date(2027, 1, 28)) == 1
+    assert opt.exit_code(date(2027, 1, 21), date(2027, 1, 25)) == 2
+
+
+def test_option_exit_uses_the_same_strike_or_says_it_is_an_estimate():
+    at = datetime(2027, 1, 19, 15, 14)
+    epoch = (at - datetime(1970, 1, 1)).total_seconds() - 19800
+    bar = {"timestamp": [epoch], "volume": [10], "spot": [130.0], "open": [1.0]}
+    same = {"CE_exit_0": {**bar, "strike": [100.0], "close": [31.0]}}
+    assert opt.exit_price(same, "CE", 100.0, 5.0, at) == (31.0, False)
+    moved = {"CE_exit_0": {**bar, "strike": [130.0], "close": [3.0]}}
+    assert opt.exit_price(moved, "CE", 100.0, 5.0, at) == (30.0, True)
+    assert opt.exit_price(moved, "CE", 100.0, 5.0, at + timedelta(hours=2)) is None
