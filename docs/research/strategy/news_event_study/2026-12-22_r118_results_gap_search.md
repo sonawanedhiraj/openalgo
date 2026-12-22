@@ -39,6 +39,26 @@ Same F&O stocks and years, gap from the previous close, no results filing from 5
 Part of the gap is whole-market moves; on calm mornings the direction holds but is no longer conclusive.
 
 ## Decision
-Paper trade A and B side by side from the January 2027 results, unchanged. Stock prices with futures charges for shorts; options and futures not priced for B.
+Paper trade A and B side by side from the January 2027 results, unchanged, with futures as the main vehicle.
+
+
+## Futures and options (added 2026-12-22)
+Shares cannot be shorted in cash and held overnight, so the short side is only tradable with futures or puts. Futures results use the real contract: lot size of the day, and the futures-against-stock change between the exchange closes before entry and on exit day (average gap 0.06%, standard deviation 0.93%, 372 of 387 signals). Entry-minute futures prices are not available. Options are 3 strikes in the money, whole lots up to Rs 50,000, 1% slippage per leg, Dhan 1-minute entry prices, exits from Dhan or the NSE close. Max 3 open.
+
+| | Rule A | Rule B |
+| --- | ---: | ---: |
+| Stock, Rs 1 lakh: trades / net | 160 / +1,59,547 | 163 / +1,43,722 |
+| Futures, 1 lot: trades / net | 159 / +10,65,742 | 163 / +10,60,425 |
+| Futures: net per trade / profit factor | +0.98% / 1.90 | +0.93% / 1.93 |
+| Futures: largest drop / worst trade | 2,22,841 / -83,493 | 1,20,064 / -69,260 |
+| Futures by year 2022-26 (Rs thousand) | 230, -167, 584, 192, 226 | 432, 149, 311, 82, 86 |
+| Options: trades / net | 91 / +6,12,541 | 79 / +1,48,631 |
+| Options: profit factor / largest drop | 2.16 / 1,34,307 | 1.31 / 1,22,215 |
+| Options: without best 3 | +3,55,529 | -1,713 |
+| Options at 3% slippage | +4,61,886 | +30,026 |
+
+- Coverage: options have no usable price on 62 (A) and 68 (B) signals; another 7 and 16 cost over Rs 50,000 a lot. For B the priced trades were the weak ones (stock +Rs 14,442 on those 79 against +1,43,722 on all), so the B options result says little. 10 exits over all 387 signals are estimates.
+- At-the-money options, same Rs 50,000: A +7,75,182 with a 2,80,728 drop; B +3,35,908 with a 2,42,497 drop.
+- Average futures contract Rs 6.3 lakh (A) and 6.9 lakh (B); up to Rs 29.6 lakh open at once.
 
 Scripts and features: `outputs/r118_results_search/` in the main checkout (not tracked).
