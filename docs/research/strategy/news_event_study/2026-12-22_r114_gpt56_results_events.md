@@ -72,6 +72,41 @@ uv run --with pypdf --with fonttools python backtest/event_driven/forward_test.p
 
 It runs from 2027-02-26, needs OpenAlgo stopped (it reads the price database) and places no orders.
 
+## Follow-up: better versions, then the unseen check
+
+The R113 and R114 trades suggested tighter rules. They were found by looking at those trades, so they
+were written down on issue #829 and then run on filings no model had scored: 115 results events from the
+R114 period that had been left out of its sample. 104 had a readable filing, GPT-5.6 scored all of them
+($3.27), and 74 gave a trade. Net % per trade, day-3 exit, 0.25% slippage per leg.
+
+| Rule | R113 + R114 trades (used to find it) | Unseen filings |
+| --- | ---: | ---: |
+| Every AI trade | 221: -0.44% | 74: -0.58%, PF 0.66 |
+| A: 65%+ confidence (GPT-5.6) | 35: +0.61%, PF 1.45 | 20: -0.62%, PF 0.69 |
+| B: first move agrees with the AI | 127: +0.12% | 38: -0.77%, PF 0.60 |
+| **C (main): B, market-hours filings only** | 54: +1.15%, PF 1.96 | **15: -2.69%, PF 0.16, 2 wins** |
+| D: C, first move under 2% | 46: +1.67%, PF 2.73 | 13: -2.71%, PF 0.17, 2 wins |
+| D, at most 3 open | 39: +1.63%, PF 2.71 | 13: -2.71% (the limit never applied) |
+
+**Rejected.** Rule C lost 2.69% a trade on new filings (t -2.9). The gap between its two
+samples is 3.85 points (t 3.3), so this is not a near miss. Entry-to-exit moves were checked against Dhan's
+own stock prices and agree within 0.6 points on all 13 rule D trades.
+
+GPT-5.6 picked the right direction in 52% of its 190 trades over both samples, before costs. Pooling every
+trade of both models, rule C is +0.32% (n 69, PF 1.19, t 0.5) and rule D +0.70% (n 59, PF 1.48, t 1.0), and
+both are below zero without their best three trades. The pool includes the trades the rules came from.
+
+Buying one at-the-money option on the rule D trades, exit day 3, 1% slippage per leg:
+
+| Trades | Priced | Net | Without PGEL |
+| --- | ---: | ---: | ---: |
+| R113 + R114 | 36 of 39 | +Rs 2,42,386 | +Rs 95,024 |
+| Unseen | 13 of 13 | **-Rs 1,01,500** | - |
+
+On the unseen trades the same-day exit lost Rs 71,400 and the day-2 exit Rs 99,600. Adding lots to
+winners was tried on the first 36 only: without PGEL it earned Rs 18,000-22,000 more than one lot, with a
+larger drawdown (Rs 57,000-72,000 against Rs 42,000).
+
 ## Limits
 
 As R113: no analyst estimates, no option-implied move, shorts costed as futures, current F&O list.
