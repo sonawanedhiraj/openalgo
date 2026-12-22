@@ -42,6 +42,25 @@ This cut was chosen after seeing the results, t is only 0.9, and without the bes
 average is -0.11%. In R113 the same cut lost money (7 trades). A fair test would fix the 65% rule
 now and score filings that do not exist yet, such as the December 2026 quarter.
 
+## Follow-up: the same trades in stock options
+
+Asked after the result, so this is exploratory. Each R113 and R114 trade was repriced with Dhan 1-minute
+bars: at-the-money monthly option, same entry and exit times, contract with at least 2 days left after
+the exit. 195 of 221 trades could be priced. In 58 of them the strike had left Dhan's +/-3 strike band or
+had not traded, so the exit is an estimate. Results are % of stock value, 1% slippage per side.
+
+| | Trades | Net per trade | Profit factor |
+| --- | ---: | ---: | ---: |
+| Buy the option in the model's direction, both models | 195 | -0.10% | 0.88 |
+| Sell the opposite option, both models | 195 | +0.12% (t 0.9) | 1.17 |
+| Buy, GPT-5.6 only | 106 | -0.06% | 0.93 |
+| Sell, GPT-5.6 only | 106 | +0.18% (t 1.0) | 1.27 |
+
+* Options do cut the cost, to about 0.07% of stock value for a round trip against 0.5-0.7% in stock.
+* Bought options still lose, even before costs (-0.02%): time decay uses up what the direction earns.
+* Selling wins 63% of the time but the worst trade lost 8.3% of stock value, and it stays below the
+  1.45 gate. Selling a straddle with no model at all has a similar profit factor (1.11).
+
 ## Limits
 
 As R113: no analyst estimates, no option-implied move, shorts costed as futures, current F&O list.
