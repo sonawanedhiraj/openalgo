@@ -1,13 +1,39 @@
 # R113: LLM-scored results events, Phase A (issue #825)
 
-**Status: OPEN. No verdict yet.** The dataset, scorer, simulator and gates are built and tested.
-The model replay has not run, because the OpenAI account has no credits (HTTP 429, 2026-12-22). Phase B of the plan (listener, paper trading, live orders) is not started: the
-plan only allows it after the gates pass.
+**Verdict: NO-GO.** GPT-5.1 scored 150 filings blind. Three of the plan's five gates fail, so Phase B
+(listener, paper trading, live orders) must not start.
 
 Plan: [`docs/event_driven_trading_plan.md`](../../../event_driven_trading_plan.md).
 Code: `backtest/event_driven/`. Tests: `test/test_event_driven_backtest.py`.
 
-## What the numbers say before any model runs
+## Go/no-go table
+
+105 trades from 150 scored filings (86 LONG, 35 SHORT, 29 NO_TRADE; the rest were stopped by the gap
+filter or the VEDL exclusion). Day-3 exit, 0.25% slippage per leg.
+
+| Gate | Needed | Result | |
+| --- | --- | --- | --- |
+| Trades | >= 80 | 105 | PASS |
+| Brier score | < 0.23 | 0.284 | FAIL |
+| Win rate at 70%+ confidence | >= 65% | no answer reached 70% (highest 68%) | FAIL |
+| Net profit factor | >= 1.45 | 0.66 | FAIL |
+| Max drawdown | < 12% | 7.7% | PASS |
+
+* **The model did not predict direction.** It was right 50.5% of the time, against 62.5% needed to
+  break even. Average net result -0.64% per trade (t = -1.5). At 0.15% slippage it still loses:
+  -0.44%, profit factor 0.75.
+* **Its confidence says nothing.** Guessing the average win rate every time scores a better Brier
+  (0.242) than the model did (0.284).
+* **Good results were not good trades.** The 73 longs lost 1.05% each. The 8 trades with the second
+  highest surprise score, +4, lost 2.85% each and only one won.
+* No holding period works: profit factor is 0.42, 0.58 and 0.66 for days 1, 2 and 3.
+* It beats always-long on the same filings (0.40) and does no better than always-short (0.83).
+
+Two slices came out positive: shorts (32 trades, +0.30%, PF 1.17) and filings released during market
+hours (35 trades, +0.46%, PF 1.31). Both were found by slicing after the result, are small, and stay
+below the 1.45 gate. They are not evidence of an edge.
+
+## Simple rules on all events, without a model
 
 533 results filings on F&O stocks, July 2025 to May 2026, entered and exited as the plan says.
 
@@ -68,18 +94,23 @@ One event is excluded: VEDL (April 2026), whose demerger shows as a 33% price dr
 * The sample is a seeded draw across the four quarters. Priced events outside it stay unscored and
   can serve as a holdout.
 
-## To finish the round
+## Limits
 
-Needs credits on the OpenAI account behind `OPEN_API_KEY` in `.env`. The run makes paid calls (rough estimate $8.33 for 150 events; the script stops at $10).
+* One model, one prompt, one run at medium reasoning effort. No prompt was tuned on the results.
+* Without analyst estimates the model had to infer expectations. A test with real consensus data
+  would be a different experiment.
+* 105 trades over four earnings seasons. Trades in the same week move together, so the real
+  uncertainty is wider than the t-statistic suggests.
+* The other ~380 priced events are unscored and remain a clean holdout for one future idea.
+
+## Rerunning the replay
+
+The run cost about $6.90. It needs `OPEN_API_KEY` in `.env`, and `gpt-5.1` is marked deprecated.
 
 ```bash
-uv run python backtest/event_driven/score_events.py --root .          # dry run, shows the cost
 uv run python backtest/event_driven/score_events.py --root . --run
 uv run python backtest/event_driven/simulate.py --root . --scores outputs/event_driven/scores_gpt-5.1-2025-11-13_medium.jsonl
 ```
-
-The last command prints the go/no-go table. Then add the verdict here, on issue #825, and in the
-strategy registry.
 
 ## Rebuilding the dataset
 
