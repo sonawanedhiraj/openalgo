@@ -28,3 +28,10 @@ other filters unchanged. Costs 0.62% per side (older markets were dearer); 0.37%
 3. 2021-26 (already seen): CAGR and Sharpe above the benchmark.
 4. Above the 95th percentile of 200 random-entry runs in 1998-2007.
 All four: PASS, paper trade version 3. Check 1 for version 2 is reported as version 2's clean test.
+
+## Before the clean test was run
+- Chosen version 3 (by the rule above, 2008-2020): 250-session high, 25% trail, 1/40 of equity, idle
+  cash NOT parked. Parking added no return and deepened the worst fall to about -37%.
+- Data fix: about 1,100 rows in 1996-2003 have an opening price of 0 on days without trading. They
+  are dropped. The 2004-2026 data has none. Splits before 2004 come almost entirely from price gaps,
+  because NSE's corporate-action feed lists very few of them; bonuses smaller than 1:2 are missed.

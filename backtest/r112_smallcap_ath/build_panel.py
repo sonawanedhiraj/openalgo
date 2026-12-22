@@ -124,7 +124,7 @@ def main() -> None:
     for c in ("open", "high", "low", "close", "prevclose", "qty", "value"):
         p[c] = pd.to_numeric(p[c], errors="coerce")
     p = p.dropna(subset=["close"])
-    p = p[p.close > 0]
+    p = p[(p[["open", "high", "low", "close"]] > 0).all(axis=1)]  # 1996-2003 files carry no-trade rows with open 0
     p = attach_ca(p)
     p = p.groupby("symbol", group_keys=False)[p.columns.tolist()].apply(adjust)
     # funds/ETFs trade in series EQ: ISIN INF... (from ~2011) or a fund-like symbol
