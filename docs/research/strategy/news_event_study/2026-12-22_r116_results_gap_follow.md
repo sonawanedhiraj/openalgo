@@ -41,6 +41,21 @@ Trade in the gap's direction at 09:30, exit day 3. No AI. Costs: charges plus 0.
   results only, but the same warning applies.
 * Shorts are costed as futures at any size; a real futures lot is several lakh.
 
+## The same trades with real option prices
+
+Bought at-the-money monthly options at 09:30 (calls for gap ups, puts for gap downs), day-3 exit, 1% slippage per leg, Dhan 1-minute bars. 121 of 136 trades have an option price and a lot size; the 15 left out lost Rs 33,500 in stock, so every row below looks a little better than the full set. Today's lot sizes, rescaled for ANGELONE, CAMS, LICI and VEDL (split, bonus or demerger). Rs, after costs.
+
+| 121 trades | Net | Profit factor | Without best 3 | Unseen (53) | Found on (68) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock, Rs 1 lakh each | +1,03,691 | 1.90 | +76,282 | +72,568 | +31,123 |
+| Options, 1 lot, day 3 | +88,799 | 1.16 | -61,463 | +50,888 | +37,911 |
+| Options, 1 lot, same day | +38,466 | 1.12 | -43,310 | +48,131 | -9,665 |
+| Options, Rs 1 lakh of premium, day 3 | +9,59,654 | 1.40 | +3,59,087 | +6,42,138 | +3,17,516 |
+| Options controlling Rs 1 lakh of stock | +8,035 | 1.09 | -9,501 | +11,818 | -3,783 |
+| Cash buys + 1-lot puts | +1,02,945 | 1.34 | +9,956 | +1,59,791 | -56,846 |
+
+Size for size, options keep 8% of the stock profit: the premium paid just after results (3.1% of the stock price) decays before most moves cover it, and 42% of option trades win against 64% in stock. At 3% slippage per leg the one-lot version loses Rs 11,800. 36 of the 121 day-3 exits are estimates, mostly winners that moved beyond the +/-3 strikes Dhan serves; those use intrinsic value, which if anything understates them.
+
 ## Next
 
 Paper trade the January 2027 results season with the rule unchanged and record the real 09:30 spread.
