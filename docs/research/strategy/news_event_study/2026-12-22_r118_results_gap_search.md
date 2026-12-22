@@ -77,4 +77,22 @@ Trades added beyond 4 lost money on average. The limit of 4 was picked after see
 
 Correction: the A and B row at max 3 was first given as +Rs 2,00,359 (13.7% a year, drop 26,532). That run gave rule B its slot at 09:30, before its 10:30 check. With slots taken at 10:30 it is +Rs 1,97,571 (13.5% a year, drop 25,768).
 
+## Stop losses (added 2026-12-22)
+Rules A and B together, max 4 open, 43 exit variants on 1-minute closes, filled at the next bar's open. Stopped trades free their slot. Futures use the stock's move on trades that leave early.
+
+| Exit | Trades stopped | Stock net | Profit factor | Largest drop | Worst trade | Futures net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| None (day 3) | 0% | 2,50,019 | 1.71 | 33,141 | -14,435 | 17.4 lakh |
+| Stop 2% | 38% | 1,84,240 | 1.50 | 30,745 | -3,677 | 13.0 lakh |
+| Stop 3% | 25% | 2,43,983 | 1.69 | 30,017 | -4,604 | 17.3 lakh |
+| Stop 5% | 12% | 2,42,025 | 1.66 | 29,277 | -7,798 | 17.0 lakh |
+| Stop 7% | 4% | 2,56,959 | 1.74 | 27,694 | -8,322 | 17.6 lakh |
+| Trail 3% | 63% | 1,58,583 | 1.45 | 28,959 | -3,989 | 11.2 lakh |
+| Target 5% | 30% | 1,72,500 | 1.47 | 43,882 | -14,435 | 12.6 lakh |
+| **Leave at 15:10 on day 1 if down 2%+** | 10% | **2,74,214** | **1.81** | **25,195** | **-8,921** | **18.7 lakh** |
+
+- The day-1 cut beats no stop on stock profit at every cut-off from 1% to 4% (2.63 to 2.75 lakh), and at limits of 3, 4, 5 and no limit.
+- It is not proven: over all signals it touched 34 trades, saved 0.46% on average (t 0.7) and helped 47% of them; the 90% range of the total gain is -19% to +52% of one position. It cost money in 2024 and 2026.
+- Adding a 7% emergency stop leaves 2,71,683 and a worst trade of -7,933.
+
 Scripts and features: `outputs/r118_results_search/` in the main checkout (not tracked).
