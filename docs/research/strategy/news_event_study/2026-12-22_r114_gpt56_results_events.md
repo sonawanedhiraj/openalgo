@@ -56,7 +56,7 @@ had not traded, so the exit is an estimate. Results are % of stock value, 1% sli
 | Buy, GPT-5.6 only | 106 | -0.06% | 0.93 |
 | Sell, GPT-5.6 only | 106 | +0.18% (t 1.0) | 1.27 |
 
-* Options do cut the cost, to about 0.07% of stock value for a round trip against 0.5-0.7% in stock.
+* Options do cut the cost, to about 0.07% of stock value for a round trip against 0.6-0.7% in stock.
 * Bought options still lose, even before costs (-0.02%): time decay uses up what the direction earns.
 * Selling wins 63% of the time but the worst trade lost 8.3% of stock value, and it stays below the
   1.45 gate. Selling a straddle with no model at all has a similar profit factor (1.11).
