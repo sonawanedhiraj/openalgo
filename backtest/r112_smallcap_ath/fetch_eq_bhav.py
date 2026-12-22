@@ -2,7 +2,8 @@
 
 Legacy cm<DD><MON><YYYY>bhav.csv.zip before 2024-07-08, UDiFF BhavCopy_NSE_CM_0_0_0_<YYYYMMDD>_F_0000
 after (each falls back to the other). Raw zips are kept in RAW (resumable); a 404 day (holiday) is
-logged to missing.txt and skipped on resume. Public NSE archive, browser UA, 2 workers.
+logged to missing.txt and skipped on resume. Weekends are
+fetched too (NSE held Saturday sessions). Public NSE archive, browser UA, 2 workers.
 
   uv run python backtest/r112_smallcap_ath/fetch_eq_bhav.py [start] [end]
 """
@@ -69,11 +70,8 @@ def main() -> None:
     start = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else dt.date(2004, 1, 1)
     end = dt.date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else dt.date.today()
     skip = set(MISSING.read_text().split()) if MISSING.exists() else set()
-    days = [
-        start + dt.timedelta(i)
-        for i in range((end - start).days + 1)
-        if (start + dt.timedelta(i)).weekday() < 5
-    ]
+    # weekends included: NSE held Saturday sessions (e.g. 2004-04-17); a 404 is logged as missing
+    days = [start + dt.timedelta(i) for i in range((end - start).days + 1)]
     days = [d for d in days if f"{d:%Y%m%d}" not in skip and not (RAW / f"{d:%Y%m%d}.zip").exists()]
     print(f"{len(days)} days to fetch", flush=True)
     counts: dict[str, int] = {}

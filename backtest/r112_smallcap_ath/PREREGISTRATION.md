@@ -93,3 +93,23 @@ Train 2008–2016, validate 2017–2020, holdout 2021-01 → 2026-12.
 5. It beats B1 in >= 60% of calendar years.
 
 Anything less is REJECT. Variants are reported, never promoted on this data.
+
+## Amendment 1 (data handling only, before any result was computed)
+
+- **PREVCLOSE is not adjusted.** NSE's bhavcopy PREVCLOSE is the raw prior close. For example,
+  RELIANCE went 1645.40 → 818.10 on its 2017-09-07 1:1 bonus. The PREVCLOSE adjustment described
+  under Data therefore finds nothing, so this amendment replaces it.
+- **Multipliers come from NSE's corporate-actions feed** (`corp_actions.py`), 42,547 records for
+  2003–2026:
+  - bonus a:b → b/(a+b)
+  - face-value split or consolidation → new FV / old FV
+  - demerger or scheme of arrangement → open / prior close on the ex-date
+- **Some actions are missing from the feed** (e.g. CIPLA 2004, BHARTIARTL 2009). Those are
+  inferred from an opening gap at a standard ratio (within 6%), or from any opening gap-down
+  beyond 45%. A crash after the open stays in the data as a real loss. 12 one-day drops of more
+  than 45% remain unexplained and are kept raw; all are real events (Satyam 2009-01-07, Yes Bank
+  2020-03-06, Infibeam 2018-09-28, …).
+- **Rights issues** are not adjusted.
+- **Funds and ETFs trade in series EQ.** They are excluded from the universe and its ranking,
+  identified by an ISIN starting with INF or a fund-like symbol.
+- **Saturday and Sunday special sessions** are included (30 in 2004–2026).
