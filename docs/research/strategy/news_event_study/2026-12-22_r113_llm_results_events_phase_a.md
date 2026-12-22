@@ -1,8 +1,7 @@
 # R113: LLM-scored results events, Phase A (issue #825)
 
 **Status: OPEN. No verdict yet.** The dataset, scorer, simulator and gates are built and tested.
-The GPT-5 replay has not run, because the configured `OPENAI_API_KEY` is rejected (HTTP 401
-`invalid_api_key`). Phase B of the plan (listener, paper trading, live orders) is not started: the
+The model replay has not run, because the OpenAI account has no credits (HTTP 429, 2026-12-22). Phase B of the plan (listener, paper trading, live orders) is not started: the
 plan only allows it after the gates pass.
 
 Plan: [`docs/event_driven_trading_plan.md`](../../../event_driven_trading_plan.md).
@@ -62,20 +61,21 @@ One event is excluded: VEDL (April 2026), whose demerger shows as a 33% price dr
 ## Keeping the replay blind
 
 * The prompt holds only the filing and facts known before the disclosure. Tests cover this.
-* `score_events.py` refuses any model trained past the first event (10 July 2025 onward). `gpt-5`
-  has a 30 September 2024 cutoff. Newer models may already know how these stocks reacted.
+* `score_events.py` refuses any model trained past the first event (10 July 2025 onward). OpenAI
+  has retired `gpt-5`, so the scorer uses `gpt-5.1-2025-11-13`: GPT-5 family, 30 September 2024
+  cutoff. It is marked deprecated too, so the replay should not wait long. Newer models may already know how these stocks reacted.
 * For the same reason Claude was not used as a stand-in scorer.
 * The sample is a seeded draw across the four quarters. Priced events outside it stay unscored and
   can serve as a holdout.
 
 ## To finish the round
 
-Needs a working `OPENAI_API_KEY`. The run makes paid calls (rough estimate $8.33 for 150 events; the script stops at $10).
+Needs credits on the OpenAI account behind `OPEN_API_KEY` in `.env`. The run makes paid calls (rough estimate $8.33 for 150 events; the script stops at $10).
 
 ```bash
 uv run python backtest/event_driven/score_events.py --root .          # dry run, shows the cost
 uv run python backtest/event_driven/score_events.py --root . --run
-uv run python backtest/event_driven/simulate.py --root . --scores outputs/event_driven/scores_gpt-5_medium.jsonl
+uv run python backtest/event_driven/simulate.py --root . --scores outputs/event_driven/scores_gpt-5.1-2025-11-13_medium.jsonl
 ```
 
 The last command prints the go/no-go table. Then add the verdict here, on issue #825, and in the

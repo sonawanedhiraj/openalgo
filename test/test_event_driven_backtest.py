@@ -231,7 +231,7 @@ def test_unmeasurable_gates_do_not_pass():
 
 def test_replay_refuses_a_model_that_may_know_the_outcome():
     first = date(2025, 7, 10)
-    se.check_blind("gpt-5", first, None)
+    se.check_blind(se.MODEL, first, None)
     with pytest.raises(SystemExit, match="Unknown training cutoff"):
         se.check_blind("some-new-model", first, None)
     with pytest.raises(SystemExit, match="not a blind replay"):
@@ -306,6 +306,14 @@ def test_call_parses_the_answer_and_sends_a_strict_schema(monkeypatch):
     assert client.calls[0]["store"] is False
 
 
+def test_no_credits_stops_at_once_instead_of_retrying():
+    body = {"error": {"message": "You have no credits remaining.", "code": "x"}}
+    client = FakeClient(FakeResponse(429, body))
+    with pytest.raises(se.Fatal, match="no credits"):
+        se.call(client, se.MODEL, "medium", "7", "p")
+    assert len(client.calls) == 1
+
+
 def test_bad_key_stops_the_run_and_bad_answers_are_rejected():
     bad_key = FakeResponse(401, {"error": {"code": "invalid_api_key"}})
     with pytest.raises(se.Fatal, match="401 invalid_api_key"):
@@ -317,3 +325,14 @@ def test_bad_key_stops_the_run_and_bad_answers_are_rejected():
         se.call(
             FakeClient(FakeResponse(200, {"status": "incomplete"})), "gpt-5", "medium", "7", "p"
         )
+
+
+def test_key_comes_from_env_file_first(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "from-environment")  # pragma: allowlist secret
+    assert se.read_key(tmp_path) == "from-environment"
+    (tmp_path / ".env").write_text("OPEN_API_KEY = 'from-file'\n")  # pragma: allowlist secret
+    assert se.read_key(tmp_path) == "from-file"
+    (tmp_path / ".env").unlink()
+    monkeypatch.delenv("OPENAI_API_KEY")
+    with pytest.raises(SystemExit, match="No key"):
+        se.read_key(tmp_path)

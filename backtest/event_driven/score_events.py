@@ -9,7 +9,8 @@ guards keep the replay blind:
   --knowledge-cutoff.
 
 Answers are appended to scores_<model>_<effort>.jsonl, so a stopped run resumes
-without paying twice. The key is read from OPENAI_API_KEY and never logged.
+without paying twice. The key is OPEN_API_KEY in <root>/.env, else the
+OPENAI_API_KEY environment variable. It is never logged.
 Default is a dry run; --run makes the paid calls.
 """
 
@@ -28,7 +29,10 @@ from pathlib import Path
 import pandas as pd
 
 URL = "https://api.openai.com/v1/responses"
-KNOWLEDGE_CUTOFF = {"gpt-5": date(2024, 9, 30)}
+# From the OpenAI model page. OpenAI has retired gpt-5; gpt-5.1 is the closest
+# model that still predates the events, and is itself marked deprecated.
+MODEL = "gpt-5.1-2025-11-13"
+KNOWLEDGE_CUTOFF = {MODEL: date(2024, 9, 30)}
 MAX_OUTPUT_TOKENS = 12_000
 
 SCHEMA = {
@@ -113,6 +117,17 @@ def output_text(body: dict) -> str:
     raise ValueError("no output_text (refusal?)")
 
 
+def read_key(root: Path) -> str:
+    from dotenv import dotenv_values
+
+    env = root / ".env"
+    key = dotenv_values(env).get("OPEN_API_KEY") if env.exists() else None
+    key = (key or os.environ.get("OPENAI_API_KEY") or "").strip()
+    if not key:
+        raise SystemExit("No key: set OPEN_API_KEY in .env or OPENAI_API_KEY")
+    return key
+
+
 class Fatal(Exception):
     """Every later call would fail the same way."""
 
@@ -136,9 +151,10 @@ def call(client, model: str, effort: str, event_id: str, prompt: str) -> tuple[d
     }
     for attempt in range(4):
         r = client.post(URL, json=payload)
-        if r.status_code in (400, 401, 403, 404) or "insufficient_quota" in r.text:
-            code = (r.json().get("error") or {}).get("code") if r.text else None
-            raise Fatal(f"HTTP {r.status_code} {code}")
+        no_credit = "insufficient_quota" in r.text or "no credits" in r.text.lower()
+        if r.status_code in (400, 401, 403, 404) or (r.status_code == 429 and no_credit):
+            error = r.json().get("error") or {}
+            raise Fatal(f"HTTP {r.status_code} {error.get('code')}: {error.get('message')}")
         if r.status_code == 429 or r.status_code >= 500:
             time.sleep(5 * 2**attempt)
             continue
@@ -150,7 +166,7 @@ def call(client, model: str, effort: str, event_id: str, prompt: str) -> tuple[d
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path("."))
-    p.add_argument("--model", default="gpt-5")
+    p.add_argument("--model", default=MODEL)
     p.add_argument("--effort", default="medium", choices=["low", "medium", "high"])
     p.add_argument("--knowledge-cutoff", type=date.fromisoformat)
     p.add_argument("--limit", type=int, default=150)
@@ -184,9 +200,7 @@ def main() -> None:
     if not a.run:
         print("Dry run. Add --run to call the API.")
         return
-    key = os.environ.get("OPENAI_API_KEY")
-    if not key:
-        raise SystemExit("OPENAI_API_KEY is not set")
+    key = read_key(a.root)
 
     import httpx
 
