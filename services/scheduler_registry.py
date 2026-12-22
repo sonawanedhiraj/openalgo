@@ -108,6 +108,7 @@ _SE = "strategy:simplified_engine"
 _CAS = "strategy:cas_320_expiry_straddle"
 _CAR = "strategy:cas_auction_reversal"
 _RBP = "strategy:redbar_put"
+_RGP = "strategy:results_gap"
 _FEED = "data_feed"
 _REPORTS = "reports"
 _SANDBOX = "sandbox"
@@ -182,6 +183,42 @@ CATALOG: tuple[JobSpec, ...] = (
             "Reconciles pending fills, writes the day digest (net P&L, quote-vs-fill "
             "slippage, stock-short shadow) + Telegram."
         ),
+        tier=TIER_FREE,
+    ),
+    # ---- results_gap (issue #841) ----------------------------------------
+    JobSpec(
+        job_id="results_gap_arm",
+        label="Read results filings",
+        group=_RGP,
+        scheduler=SCHED_SHARED,
+        schedule="09:20 mon-fri",
+        description=(
+            "Downloads NSE results filings made outside market hours for F&O stocks, the "
+            "last price before each one, and NIFTY's 20-session trend. If it fails, the "
+            "minute job tries again until 10:35."
+        ),
+        tier=TIER_GUARDED,
+    ),
+    JobSpec(
+        job_id="results_gap_tick",
+        label="Entries and exits",
+        group=_RGP,
+        scheduler=SCHED_SHARED,
+        schedule="every minute 09:16-15:29 mon-fri",
+        description=(
+            "Rule A entries at 09:30, rule B entries at 10:30, the emergency stop, the "
+            "day-1 cut at 15:10 and the day-3 exit at 15:14. Does nothing else."
+        ),
+        tier=TIER_PROTECTED,
+        safety_note="The only job that closes this strategy's overnight positions.",
+    ),
+    JobSpec(
+        job_id="results_gap_eod_summary",
+        label="Day summary",
+        group=_RGP,
+        scheduler=SCHED_SHARED,
+        schedule="15:45 mon-fri",
+        description="Settles fills still pending, stores the day summary and sends it.",
         tier=TIER_FREE,
     ),
     # ---- cas_auction_reversal (issue #752) -------------------------------

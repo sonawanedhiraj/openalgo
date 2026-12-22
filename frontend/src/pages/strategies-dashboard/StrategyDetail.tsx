@@ -60,6 +60,7 @@ import { CasAuctionReversalCard } from './CasAuctionReversalCard'
 import { CasStraddleCard } from './CasStraddleCard'
 import { IntradayPullbackEvalCard } from './IntradayPullbackEvalCard'
 import { RedbarPutCard } from './RedbarPutCard'
+import { ResultsGapCard } from './ResultsGapCard'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -2239,6 +2240,7 @@ export default function StrategyDetailPage() {
       {data.name === 'cas_320_expiry_straddle' && <CasStraddleCard />}
       {data.name === 'cas_auction_reversal' && <CasAuctionReversalCard />}
       {data.name === 'redbar_put' && <RedbarPutCard />}
+      {data.name === 'results_gap' && <ResultsGapCard />}
 
       {/* Trades + LLM decisions (merged, issue #358) */}
       <TradesAndDecisionsCard data={data} />

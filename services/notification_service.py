@@ -194,6 +194,8 @@ class NotificationService:
             # redbar_put: arm-day verdict alerts, entry/exit refusals, monthly
             # stop, the 15:35 EOD digest. Default ON.
             "redbar_put": _env_bool("NOTIFY_REDBAR_PUT", default=True),
+            # results_gap (#841): entries, exits, refusals, missed steps, day summary.
+            "results_gap": _env_bool("NOTIFY_RESULTS_GAP", default=True),
             # Daily trading-day funnel diagnostic (issue #159). Default ON —
             # the next "zero trades on a healthy-looking day" surfaces as a
             # 15:35 IST Telegram message naming the drop-off layer instead of
