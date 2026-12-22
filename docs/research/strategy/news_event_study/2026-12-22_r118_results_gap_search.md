@@ -15,9 +15,9 @@ Issue #834.
 | B, all signals | 203 | 58% | +0.64% | 1.58 | 2.4 | +1.01 | +0.27 | +1.00 | +0.17 | +0.45 |
 | B, max 3 open | 163 | 62% | +0.88% | 1.90 | 3.1 | +1.71 | +0.62 | +1.08 | +0.31 | +0.53 |
 | A (R117: short 5%+ at 09:30), max 3 | 160 | 59% | +1.00% | 1.81 | 2.7 | +1.26 | -0.87 | +1.96 | +0.52 | +1.49 |
-| A or B, max 3 | 258 | 60% | +0.78% | 1.64 | 2.9 | +0.93 | -0.01 | +1.56 | +0.11 | +1.14 |
+| A or B, max 3 (corrected below) | 258 | 60% | +0.77% | 1.63 | | | | | | |
 
-At Rs 1 lakh per trade on Rs 3 lakh: B +Rs 1,43,722 (9.8% a year, drop Rs 15,189); A +Rs 1,59,547 (10.9%, drop Rs 32,738); A or B +Rs 2,00,359 (13.7%, drop Rs 26,532). Sides of B: shorts +0.61% (118), buys +0.68% (85).
+At Rs 1 lakh per trade on Rs 3 lakh: B +Rs 1,43,722 (9.8% a year, drop Rs 15,189); A +Rs 1,59,547 (10.9%, drop Rs 32,738); A or B +Rs 1,97,571 (13.5%, drop Rs 25,768). Sides of B: shorts +0.61% (118), buys +0.68% (85).
 
 ## How much is luck
 - 12,600 rule combinations; 5,114 had enough trades; 18 were positive in every year. Shuffled outcomes gave a median of 1 such rule and 9 or more in 5% of runs; as many as the real data in 2%.
@@ -60,5 +60,21 @@ Shares cannot be shorted in cash and held overnight, so the short side is only t
 - Coverage: options have no usable price on 62 (A) and 68 (B) signals; another 7 and 16 cost over Rs 50,000 a lot. For B the priced trades were the weak ones (stock +Rs 14,442 on those 79 against +1,43,722 on all), so the B options result says little. 10 exits over all 387 signals are estimates.
 - At-the-money options, same Rs 50,000: A +7,75,182 with a 2,80,728 drop; B +3,35,908 with a 2,42,497 drop.
 - Average futures contract Rs 6.3 lakh (A) and 6.9 lakh (B); up to Rs 29.6 lakh open at once.
+
+## Limit on open trades (added 2026-12-22)
+Rs 1 lakh of stock per trade, and 1 futures lot. Money needed = 25% margin (assumed) on the largest open value plus the largest drop.
+
+| Rules | Max open | Trades | Stock net | Net per trade | Futures net | Futures drop | Money needed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 3 / 4 / none | 160 / 175 / 184 | 1,59,547 / 1,72,189 / 1,63,708 | 1.00 / 0.98 / 0.89% | 10.7 / 11.3 / 11.0 lakh | 2.2 / 1.8 / 1.8 lakh | 9.6 / 11.9 / 13.3 lakh |
+| B | 3 / 4 / none | 163 / 183 / 203 | 1,43,722 / 1,49,902 / 1,30,329 | 0.88 / 0.82 / 0.64% | 10.6 / 11.2 / 10.1 lakh | 1.2 / 1.0 / 1.3 lakh | 8.5 / 11.2 / 21.6 lakh |
+| A and B | 3 | 258 | 1,97,571 | 0.77% | 12.8 lakh | 2.1 lakh | 9.5 lakh |
+| **A and B** | **4** | **296** | **2,50,019** | **0.84%** | **17.4 lakh** | **1.9 lakh** | **12.1 lakh** |
+| A and B | 5 | 318 | 2,38,616 | 0.75% | 16.9 lakh | 2.1 lakh | 14.4 lakh |
+| A and B | none (11 at peak) | 335 | 2,33,724 | 0.70% | 16.5 lakh | 2.2 lakh | 22.6 lakh |
+
+Trades added beyond 4 lost money on average. The limit of 4 was picked after seeing this table.
+
+Correction: the A and B row at max 3 was first given as +Rs 2,00,359 (13.7% a year, drop 26,532). That run gave rule B its slot at 09:30, before its 10:30 check. With slots taken at 10:30 it is +Rs 1,97,571 (13.5% a year, drop 25,768).
 
 Scripts and features: `outputs/r118_results_search/` in the main checkout (not tracked).
