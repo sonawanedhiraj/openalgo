@@ -56,6 +56,24 @@ Bought at-the-money monthly options at 09:30 (calls for gap ups, puts for gap do
 
 Size for size, options keep 8% of the stock profit: the premium paid just after results (3.1% of the stock price) decays before most moves cover it, and 42% of option trades win against 64% in stock. At 3% slippage per leg the one-lot version loses Rs 11,800. 36 of the 121 day-3 exits are estimates, mostly winners that moved beyond the +/-3 strikes Dhan serves; those use intrinsic value, which if anything understates them.
 
+## Fixing the Rs 1 lakh option drop (exploratory, all filings already used)
+
+At most 3 open, biggest gap first, Rs 3 lakh account, 1% slippage per leg. 94 trades have prices for every option tested (2 fewer than the 96 above, which lifts the starting row).
+
+| Version | Net | Largest drop | Drop / account | Without best 3 | Found on | Unseen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ATM options, Rs 1 lakh premium (the problem) | +4,16,789 | 3,70,093 | 123% | -1,58,364 | -61,756 | +4,78,545 |
+| Same, Rs 50,000 premium | +1,92,129 | 1,54,048 | 51% | -61,697 | -59,865 | +2,51,994 |
+| Options 3 strikes in the money, Rs 50,000 | +1,47,990 | 1,12,214 | 37% | +10,076 | -50,045 | +1,98,035 |
+| Rs 1 lakh cash for buys + ATM puts, Rs 50,000 | +2,41,960 | 1,07,467 | 36% | +38,801 | -83,065 | +3,25,025 |
+| **Rs 1 lakh cash for buys + puts 3 strikes in the money, Rs 50,000** | **+2,22,122** | **74,115** | **25%** | **+1,06,238** | -1,255 | +2,23,378 |
+
+Budget matters and is noisy for the last version: Rs 30,000 +1,14,853; 40,000 +91,992; 75,000 +2,64,101 (48% drop); 1,00,000 +3,70,596 (77% drop). Random picks on crowded mornings: median +2,18,827, 5th percentile +1,55,358. Shuffled trade order: 95th percentile drop 32% of the account. At 3% slippage per leg: +1,46,955.
+
+Rejected: selling a further option against it (spread, -3,43,215 at Rs 50,000) and selling option losers at the day-1 close (-1,49,821). Many big winners start slowly.
+
+36 of the 49 in-the-money put exits are intrinsic-value estimates because the strike left Dhan's +/-3 band. About 20 versions were compared, so treat this as the version to paper trade, not a measured return.
+
 ## Next
 
 Paper trade the January 2027 results season with the rule unchanged and record the real 09:30 spread.
