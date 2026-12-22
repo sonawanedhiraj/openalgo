@@ -72,7 +72,7 @@ def load(band: str) -> dict:
     d = {k: z[k] for k in z.files}
     d["dates"] = pd.to_datetime(d["dates"])
     d["bench"] = bench(d)
-    ma, x, on = b.rolling(200).mean().to_numpy(), d["bench"], False
+    ma, x, on = pd.Series(d["bench"]).rolling(200).mean().to_numpy(), d["bench"], False
     d["park"] = np.zeros(len(x), bool)
     for t in range(len(x)):
         on = x[t] > ma[t] * (0.98 if on else 1.02)
@@ -119,7 +119,7 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
     equity = cap0
     for t in range(t0, t1):
         gap = (dates[t] - dates[t - 1]).days / 365
-        was, now = park and d["park"][t - 2], park and d["park"][t - 1]  # signal at close, moved next day
+        was, now = park and d["park"][t - 3], park and d["park"][t - 2]  # ordered next day, at its closing NAV
         cash *= (d["bench"][t] / d["bench"][t - 1] - 0.01 * gap) if now else 1 + cash_y * gap
         if was != now and t > t0:
             cash *= 1 - STAT - slip
