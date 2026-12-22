@@ -26,11 +26,11 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backtest.event_driven.build_dataset import to_bars  # noqa: E402
 from backtest.event_driven.common import (  # noqa: E402
-    EXIT_TIME,
     POST_CLOSE_ENTRY,
     Bars,
     entry_target,
     exit_target,
+    exit_time,
 )
 
 CAPITAL = 1_000_000.0
@@ -69,7 +69,7 @@ def full_sessions(nifty: Bars) -> list:
     minutes: dict = {}
     for t in nifty.ts:
         minutes.setdefault(t.date(), set()).add(t.time())
-    return sorted(d for d, m in minutes.items() if {POST_CLOSE_ENTRY, EXIT_TIME} <= m)
+    return sorted(d for d, m in minutes.items() if {POST_CLOSE_ENTRY, exit_time(d)} <= m)
 
 
 def has_corporate_action(b: Bars, start, end) -> bool:
@@ -237,10 +237,11 @@ def baselines(priced: pd.DataFrame) -> dict[str, pd.DataFrame]:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path("."))
+    p.add_argument("--data", default="outputs/event_driven", help="dataset folder under root")
     p.add_argument("--scores", type=Path, help="scores_*.jsonl from score_events.py")
     a = p.parse_args()
     pd.set_option("display.width", 200)
-    out = a.root / "outputs/event_driven"
+    out = a.root / a.data
     ev = pd.read_parquet(out / "events.parquet")
     ev = ev[ev["skip_reason"].isna()]
     priced = price_events(ev, pd.read_parquet(out / "bars.parquet"))

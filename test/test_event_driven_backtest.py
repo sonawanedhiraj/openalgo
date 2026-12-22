@@ -10,6 +10,7 @@ import pytest
 from backtest.event_driven import score_events as se
 from backtest.event_driven import simulate as sim
 from backtest.event_driven.build_dataset import (
+    filing_url,
     first_filings,
     period_end,
     sample_order,
@@ -53,6 +54,13 @@ def test_entry_time(announced, expected):
 
 def test_entry_past_the_data_is_none():
     assert entry_target(datetime(2026, 1, 13, 16, 0), SESSIONS) is None
+
+
+def test_exit_moves_to_1514_when_the_closing_auction_starts():
+    days = [date(2026, 7, 31), date(2026, 8, 3), date(2026, 8, 4)]
+    entry = datetime(2026, 7, 31, 9, 30)
+    assert exit_target(entry, 1, days) == datetime(2026, 7, 31, 15, 15)
+    assert exit_target(entry, 2, days) == datetime(2026, 8, 3, 15, 14)
 
 
 def test_exit_is_1515_with_entry_session_as_day_one():
@@ -104,6 +112,15 @@ def test_period_end_and_first_filing():
         }
     )
     assert list(first_filings(df)["seq_id"]) == ["early"]
+
+
+def test_filing_url_only_ever_points_at_the_known_host():
+    good = "https://nsearchives.nseindia.com/corporate/a.pdf"
+    assert filing_url(good) == good
+    assert filing_url("https://nsearchives.nseindia.in/corporate/a.pdf") == good
+    assert filing_url("https://nsearchives.nseindia.in.evil.test/a.pdf") is None
+    assert filing_url("https://nsearchives.nseindia.com/a.zip") is None
+    assert filing_url(None) is None
 
 
 def test_filing_with_scanned_tables_is_not_usable():
@@ -232,6 +249,9 @@ def test_unmeasurable_gates_do_not_pass():
 def test_replay_refuses_a_model_that_may_know_the_outcome():
     first = date(2025, 7, 10)
     se.check_blind(se.MODEL, first, None)
+    with pytest.raises(SystemExit, match="not a blind replay"):
+        se.check_blind("gpt-5.6-terra", first, None)
+    se.check_blind("gpt-5.6-terra", date(2026, 7, 7), None)
     with pytest.raises(SystemExit, match="Unknown training cutoff"):
         se.check_blind("some-new-model", first, None)
     with pytest.raises(SystemExit, match="not a blind replay"):

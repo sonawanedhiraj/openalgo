@@ -29,10 +29,14 @@ from pathlib import Path
 import pandas as pd
 
 URL = "https://api.openai.com/v1/responses"
-# From the OpenAI model page. OpenAI has retired gpt-5; gpt-5.1 is the closest
-# model that still predates the events, and is itself marked deprecated.
+# OpenAI model pages, read 2026-12-22: knowledge cutoff, USD per 1M tokens in and out.
+# gpt-5 itself is retired.
 MODEL = "gpt-5.1-2025-11-13"
-KNOWLEDGE_CUTOFF = {MODEL: date(2024, 9, 30)}
+MODELS = {
+    MODEL: (date(2024, 9, 30), 1.25, 10.0),
+    "gpt-5.6-terra": (date(2026, 2, 16), 2.0, 12.0),
+    "gpt-5.6-sol": (date(2026, 2, 16), 5.0, 30.0),
+}
 MAX_OUTPUT_TOKENS = 12_000
 
 SCHEMA = {
@@ -84,7 +88,7 @@ def build_prompt(event: dict, text: str) -> str:
 
 
 def check_blind(model: str, first_event: date, cutoff: date | None) -> None:
-    cutoff = cutoff or KNOWLEDGE_CUTOFF.get(model)
+    cutoff = cutoff or MODELS.get(model, (None,))[0]
     if cutoff is None:
         raise SystemExit(f"Unknown training cutoff for {model!r}: pass --knowledge-cutoff")
     if cutoff >= first_event:
@@ -171,21 +175,28 @@ def main() -> None:
     p.add_argument("--knowledge-cutoff", type=date.fromisoformat)
     p.add_argument("--limit", type=int, default=150)
     p.add_argument("--workers", type=int, default=6)
-    p.add_argument("--usd-in", type=float, default=1.25, help="USD per 1M input tokens")
-    p.add_argument("--usd-out", type=float, default=10.0, help="USD per 1M output tokens")
+    p.add_argument("--usd-in", type=float, help="USD per 1M input tokens")
+    p.add_argument("--usd-out", type=float, help="USD per 1M output tokens")
     p.add_argument(
         "--max-usd", type=float, default=10.0, help="stop before spending more than this"
     )
     p.add_argument("--run", action="store_true", help="make the paid calls")
+    p.add_argument("--data", default="outputs/event_driven", help="dataset folder under root")
     a = p.parse_args()
+    _, usd_in, usd_out = MODELS.get(a.model, (None, None, None))
+    a.usd_in, a.usd_out = a.usd_in or usd_in, a.usd_out or usd_out
+    if not a.usd_in or not a.usd_out:
+        raise SystemExit("Unknown price: pass --usd-in and --usd-out so the spending stop works")
 
-    out = a.root / "outputs/event_driven"
+    out = a.root / a.data
     ev = pd.read_parquet(out / "events.parquet").set_index("seq_id", drop=False)
     filings = [
         json.loads(x) for x in (out / "filings.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     texts = {f["seq_id"]: f["text"] for f in filings if f["status"] == "ok"}
     ids = list(texts)[: a.limit]
+    if not ids:
+        raise SystemExit("No readable filings: run build_dataset.py filings first")
     check_blind(a.model, ev.loc[ids, "announced_at"].min().date(), a.knowledge_cutoff)
     prompts = {i: build_prompt(ev.loc[i].to_dict(), texts[i]) for i in ids}
 

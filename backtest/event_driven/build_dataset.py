@@ -21,7 +21,7 @@ import re
 import sys
 import threading
 import time as time_mod
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -45,7 +45,7 @@ ALLOWED_PREFIX = "https://nsearchives.nseindia.com/"
 EVENT_SQL = """
 SELECT a.seq_id, a.symbol, a.company_name, a.industry, a.announced_at,
        a.summary_text, a.attachment_url
-FROM ann.announcements a
+FROM announcements a
 WHERE a.symbol IN (SELECT symbol FROM opt.dhan_underlyings)
   AND a.category = 'Outcome of Board Meeting'
   AND a.summary_text ILIKE '%financial results%period ended%'
@@ -71,15 +71,17 @@ def to_bars(g: pd.DataFrame) -> Bars:
     return Bars([t.to_pydatetime() for t in g["ts"]], g["open"].to_numpy(), g["close"].to_numpy())
 
 
-def build_events(root: Path, history: Path, out: Path) -> None:
+def build_events(root: Path, history: Path, out: Path, tapes: list[Path]) -> None:
     con = duckdb.connect()
-    con.execute("SET memory_limit='3GB'; SET threads=4")
+    con.execute("SET memory_limit='1GB'; SET threads=2")
     for name, path in (
-        ("ann", root / "outputs/news_event_study/announcements.duckdb"),
         ("opt", root / "db/options_history.duckdb"),
         ("hist", history),
+        *((f"ann{i}", tape) for i, tape in enumerate(tapes)),
     ):
         con.execute(f"ATTACH '{path.as_posix()}' AS {name} (READ_ONLY)")
+    union = " UNION ALL ".join(f"SELECT * FROM ann{i}.announcements" for i in range(len(tapes)))  # nosec B608
+    con.execute(f"CREATE TEMP VIEW announcements AS {union}")
     raw = con.execute(EVENT_SQL).df()
     ev = first_filings(raw).reset_index(drop=True)
     con.register("ev", ev)
@@ -90,7 +92,8 @@ def build_events(root: Path, history: Path, out: Path) -> None:
         WHERE interval = '1m'
           AND ((exchange = 'NSE' AND symbol IN (SELECT DISTINCT symbol FROM ev))
                OR (exchange = 'NSE_INDEX' AND symbol = 'NIFTY'))
-          AND timestamp BETWEEN epoch(TIMESTAMP '2025-05-01') AND epoch(TIMESTAMP '2026-07-20')"""
+          AND timestamp BETWEEN (SELECT epoch(min(announced_at) - INTERVAL 70 DAY) FROM ev)
+                            AND (SELECT epoch(max(announced_at) + INTERVAL 21 DAY) FROM ev)"""
     )
     daily = con.execute(
         """SELECT symbol, ts::DATE AS d, arg_max(close, ts) AS close FROM m1
@@ -158,6 +161,16 @@ def sample_order(ev: pd.DataFrame, seed: int = SEED) -> list[str]:
     return order
 
 
+def filing_url(url: str) -> str | None:
+    """The filing on NSE's known archive host, or None if it is anything else.
+
+    From mid-2026 the feed names a .in host. The same files are on the .com host,
+    so links are mapped there instead of trusting a second domain.
+    """
+    url = str(url).replace("https://nsearchives.nseindia.in/", ALLOWED_PREFIX, 1)
+    return url if url.startswith(ALLOWED_PREFIX) and url.lower().endswith(".pdf") else None
+
+
 def text_status(text: str) -> str:
     if len(text) < MIN_TEXT_CHARS:
         return "scanned_or_empty"
@@ -167,7 +180,11 @@ def text_status(text: str) -> str:
 
 
 def pdf_text(content: bytes) -> str:
+    import logging
+
     import pypdf
+
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)
 
     reader = pypdf.PdfReader(io.BytesIO(content))
     parts, size = [], 0
@@ -203,9 +220,9 @@ def fetch_filings(out: Path, n: int, workers: int, budget_s: int) -> None:
             enough = sum(s == "ok" for s in done.values()) >= n
         if enough or time_mod.monotonic() > deadline:
             return
-        url, text, status = info.loc[seq_id, "attachment_url"], "", "ok"
+        url, text, status = filing_url(info.loc[seq_id, "attachment_url"]), "", "ok"
         try:
-            if not str(url).startswith(ALLOWED_PREFIX) or not url.lower().endswith(".pdf"):
+            if url is None:
                 status = "not_a_pdf"
             else:
                 r = requests.get(url, headers=headers, timeout=30, allow_redirects=False)
@@ -213,7 +230,7 @@ def fetch_filings(out: Path, n: int, workers: int, budget_s: int) -> None:
                 if len(r.content) > MAX_PDF_BYTES:
                     status = "too_large"
                 else:
-                    text = pdf_text(r.content)
+                    text = parsers.submit(pdf_text, r.content).result()
                     status = text_status(text)
         except requests.RequestException as exc:
             # Transient: not recorded, so the next run retries it.
@@ -233,7 +250,8 @@ def fetch_filings(out: Path, n: int, workers: int, budget_s: int) -> None:
                 f.write(json.dumps(row) + "\n")
         time_mod.sleep(1)
 
-    with ThreadPoolExecutor(workers) as pool:
+    # Parsing is CPU-bound, so it runs in processes; the threads only download.
+    with ProcessPoolExecutor(workers) as parsers, ThreadPoolExecutor(workers) as pool:
         list(pool.map(one, [s for s in order if s not in done]))
     print(pd.Series(done).value_counts().to_string())
 
@@ -245,13 +263,16 @@ def main() -> None:
         "--root", type=Path, default=Path("."), help="checkout that holds outputs/ and db/"
     )
     p.add_argument("--history", type=Path, help="historify DuckDB file not held open by the app")
+    p.add_argument("--data", default="outputs/event_driven", help="dataset folder under root")
+    p.add_argument("--announcements", type=Path, nargs="+", help="announcement DuckDB files")
     p.add_argument("--sample", type=int, default=150)
-    p.add_argument("--workers", type=int, default=3)
+    p.add_argument("--workers", type=int, default=2)
     p.add_argument("--budget-s", type=int, default=600)
     a = p.parse_args()
-    out = a.root / "outputs/event_driven"
+    out = a.root / a.data
     if a.stage == "events":
-        build_events(a.root, a.history or a.root / "db/historify.duckdb", out)
+        tapes = a.announcements or [a.root / "outputs/news_event_study/announcements.duckdb"]
+        build_events(a.root, a.history or a.root / "db/historify.duckdb", out, tapes)
     else:
         fetch_filings(out, a.sample, a.workers, a.budget_s)
 

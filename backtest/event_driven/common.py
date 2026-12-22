@@ -16,6 +16,10 @@ SESSION_OPEN = time(9, 15)
 INTRADAY_CUTOFF = time(15, 0)
 POST_CLOSE_ENTRY = time(9, 30)
 EXIT_TIME = time(15, 15)
+# From this day NSE ends continuous trading in F&O stocks at 15:15 and runs a
+# closing auction, so 15:14 is the last minute with a normal trade.
+CLOSING_AUCTION_FROM = date(2026, 8, 3)
+AUCTION_EXIT_TIME = time(15, 14)
 INTRADAY_DELAY = timedelta(minutes=5)
 ONE_MIN = timedelta(minutes=1)
 RUNUP_SESSIONS = 20
@@ -65,10 +69,14 @@ def entry_target(announced_at: datetime, sessions: list[date]) -> tuple[datetime
     return datetime.combine(sessions[i], POST_CLOSE_ENTRY), "next_open"
 
 
+def exit_time(day: date) -> time:
+    return AUCTION_EXIT_TIME if day >= CLOSING_AUCTION_FROM else EXIT_TIME
+
+
 def exit_target(entry_ts: datetime, hold_days: int, sessions: list[date]) -> datetime | None:
-    """15:15 on day N, where the entry session is day 1."""
+    """15:15 (15:14 under the closing auction) on day N, where the entry session is day 1."""
     i = bisect.bisect_left(sessions, entry_ts.date()) + hold_days - 1
-    return None if i >= len(sessions) else datetime.combine(sessions[i], EXIT_TIME)
+    return None if i >= len(sessions) else datetime.combine(sessions[i], exit_time(sessions[i]))
 
 
 def runup_pct(
