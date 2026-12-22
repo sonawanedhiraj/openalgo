@@ -192,6 +192,7 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
     pending_entry: list[int] = []
     watch: dict[int, tuple] = {}  # E2: j -> (level_break, expire_t)
     trades, equity = [], np.full(D, np.nan)
+    cash_arr = np.full(D, np.nan)
     buy_c = 1 + STAT + cfg.slip
     sell_c = 1 - STAT - cfg.slip
 
@@ -302,10 +303,13 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
         # mark to market
         mv = sum(p.shares * float(fclose[t, j]) for j, p in pos.items())
         equity[t] = cash + mv
+        cash_arr[t] = cash
     for j in list(pos):
         close_pos(j, float(fclose[D - 1, j]), D - 1, "end")
     eq = pd.Series(equity[t0:], index=m.dates[t0:])
-    return dict(cfg=cfg, equity=eq, trades=pd.DataFrame(trades))
+    exposure = 1 - cash_arr[t0:] / equity[t0:]
+    return dict(cfg=cfg, equity=eq, trades=pd.DataFrame(trades),
+                exposure=pd.Series(exposure, index=m.dates[t0:]))
 
 
 def stats(eq: pd.Series) -> dict:
@@ -361,7 +365,7 @@ def main() -> None:
             res["trades"].to_csv(OUT / f"trades_{c.name}.csv", index=False)
             r = report(c.name, res["equity"], bench)
             tr = res["trades"]
-            r.update(trades=len(tr), win=(tr.pnl > 0).mean(), avg_ret=tr.ret.mean(),
+            r.update(exposure=float(res["exposure"].mean()), trades=len(tr), win=(tr.pnl > 0).mean(), avg_ret=tr.ret.mean(),
                      med_days=tr.days.median())
             rows.append(r)
             print(pd.Series(r).to_string(), flush=True)
