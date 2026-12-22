@@ -1,7 +1,7 @@
 # ruff: noqa: C901, PLR0912, PLR0915
 """R119 improved small-cap breakout (rules: PREREGISTRATION.md).
 
-  uv run python r119.py prep | search
+  uv run python r119.py prep | search | search2
 """
 
 from __future__ import annotations
@@ -70,6 +70,7 @@ def load(band: str) -> dict:
     d = {k: z[k] for k in z.files}
     d["dates"] = pd.to_datetime(d["dates"])
     d["bench"] = bench(d)
+    d["vol"] = pd.DataFrame(d["fclose"]).pct_change(fill_method=None).rolling(126).std().to_numpy(np.float32)
     b = pd.Series(d["bench"])
     d["up"] = (b > b.rolling(200).mean()).to_numpy()
     return d
@@ -97,12 +98,13 @@ def bench(d: dict, slip: float = 0.0025) -> np.ndarray:
 
 
 def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0025, cash_y=0.05,
-        start="2008-01-01", end="2026-12-31", seed=None, cap0=2e6) -> dict:
+        start="2008-01-01", end="2026-12-31", seed=None, cap0=2e6, rank="mom", oseed=0) -> dict:
     rng = np.random.default_rng(seed) if seed is not None else None
+    org = np.random.default_rng(oseed)
     dates = d["dates"]
     t0, t1 = int(dates.searchsorted(pd.Timestamp(start))), int(dates.searchsorted(pd.Timestamp(end), "right"))
     ao, al, ac, fc, lock = d["aopen"], d["alow"], d["aclose"], d["fclose"], d["locked"]
-    base = {"flat5": 0.05, "flat10": 0.10, "pyr": 0.05}[size]
+    base = {"flat5": 0.05, "flat10": 0.10, "pyr": 0.05, "flat33": 1 / 30, "flat25": 0.025}[size]
     bc, sc = 1 + STAT + slip, 1 - STAT - slip
     sig = d["ath" if entry == "ath" else "hh"] & d["member"] & ~(d["ret63"] > 1.0)
     cash, pos, queue, trades = cap0, {}, [], []
@@ -156,7 +158,9 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
                 pool = np.where(d["member"][t] & ~np.isnan(c))[0]
                 q = rng.choice(pool, min(len(q), len(pool)), replace=False)
             elif len(q):
-                q = q[np.argsort(-np.nan_to_num(d["ret126"][t, q], nan=-9))]
+                mo, vo = np.nan_to_num(d["ret126"][t, q], nan=-9), np.nan_to_num(d["vol"][t, q], nan=9)
+                key = {"mom": -mo, "lowvol": vo, "riskadj": -mo / vo, "rand": org.random(len(q))}[rank]
+                q = q[np.argsort(key)]
             queue = [j for j in q if j not in pos]
         mv = sum(p["sh"] * fc[t, j] for j, p in pos.items())
         equity = cash + mv
@@ -231,5 +235,18 @@ def search() -> None:
         print(r.groupby(k)[["is_cagr", "is_sh", "is_dd"]].mean().round(3).to_string())
 
 
+def search2() -> None:
+    base = dict(entry="ath", s0=0.10, tr=0.30, end="2020-12-31")
+    g = [base | dict(rank=k, size=z, filt=f, oseed=o) for k, z, f in itertools.product(
+        ("mom", "lowvol", "riskadj", "rand"), ("flat5", "flat33", "flat25"), (False, True))
+        for o in (range(8) if k == "rand" else (0,))]
+    with ProcessPoolExecutor(4, initializer=init, initargs=("small",)) as ex:
+        r = pd.DataFrame(ex.map(one, g, chunksize=4))
+    c = ["tr_cagr", "va_cagr", "is_cagr", "is_sh", "is_dd", "inv", "n"]
+    q = r.groupby(["rank", "size", "filt"])[c].mean().sort_values("is_sh", ascending=False)
+    q.to_csv(OUT / "search2.csv")
+    print(q.round(3).to_string())
+
+
 if __name__ == "__main__":
-    {"prep": prep, "search": search}[sys.argv[1]]()
+    {"prep": prep, "search": search, "search2": search2}[sys.argv[1]]()

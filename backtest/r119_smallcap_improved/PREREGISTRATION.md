@@ -34,3 +34,15 @@ Highest score wins. One version goes forward.
 4. Slippage doubled to 0.5% per side: still above the benchmark over 2008-2026.
 
 All four: PASS, go to paper trading. Check 1 plus some of the rest: PROMISING. Else REJECT.
+
+## Result of version 1 (ATH, 10% stop, 30% trail, flat 5%, no filter)
+Check 1 failed (2021-26: 15.9% vs 19.5%); checks 2, 3 and 4 passed. By the rule above: REJECT.
+
+## Version 2, written after seeing version 1, before any version 2 result
+Cause suspected: 20 slots filled with the highest 126-day return first, so a few names (and the most
+stretched ones) decide the result. Exits stay fixed at version 1's (10% stop, 30% trail, ATH entry).
+24 versions on 2008-2020 only: order of buying {126-day return, lowest 126-day volatility, random
+(mean of 8 seeds)} x size {5%, 3.33%, 2.5% of equity} x market filter {off, on}, plus {highest
+126-day return / volatility} x the same. Pick the highest 2008-2020 Sharpe.
+The same four checks apply. All data has now been seen at least once, so the best possible outcome
+is PROMISING (paper trading); only new data can confirm it.
