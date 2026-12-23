@@ -16,6 +16,10 @@ This is a LIVING document. After every new backtest round, add an entry. After e
 
 A note on numbering: the backtest reports are numbered from Round 2 onward. There is no file named `BACKTEST_ROUND1`; the round-1-equivalent work is the initial F&O screener sweep captured in `BACKTEST_RESEARCH_REPORT_2026-06-05.md` (its cost model and harness are referenced by later reports as "round-1"). Two early experiments — the research sweep and the sector-movers study — predate the numbered series but are recorded here as full rows.
 
+### R126 | R123 ATM and ITM stock puts (#855)
+
+2024 through partial 2026. Uncapped one-lot ITM1 with 8+ days, 10 lots pre-entry and a 30-minute hold earned INR 20,943 at 1.47% spread on 74 trades. Removing three top winners erased the profit. None of 585 policies passed. **Research only.** [Report](../BACKTEST_ROUND126_GAP_PUTS_2026-12-23.md).
+
 ## Standard Testing Protocol
 
 These parameters apply to ALL new strategy backtests unless overridden in the entry. They make rounds comparable.
