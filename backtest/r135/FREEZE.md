@@ -1,0 +1,7 @@
+# R133 validation lock
+
+Use commit b148e919a729278f35d10c34447f9dfb4a675309 (#870), risk4.csv SHA256 ee2b25de7bc9319d0f0cfd4dba3662513be0494625286724e9be37714ac31e0f. Keep #868 paired signal ranks and priority, short first, then early bounce, then delayed recovery. No replacement on rejection. INR 500,000 fixed sizing, 4% planned budget, skip largest shorts if 09:20 close >1.003 times 09:19 close. Adverse close guard 1%, stop/target 1.5/8 short, 1.5/6 early long, 3% trailing late long. 10 bp each side, 2.5% participation, standard R133 costs. No orders or changes to live configuration.
+
+R134: cutoff Dec 11 2026. Expanding historical selection diagnostic on original R133 risk family, select training-only by original annual hurdle and loss gates then minimum worst drawdown, smallest worst loss, highest minimum return. If none pass, record abstention. Compare with frozen yearly slices and broader family sensitivity. Upstream model search was retrospective so no claim of unseen years. Monte Carlo fixed size annual paths and full-period paths. Evaluate annual >50%, DD <20%, positive months >65%, PF >1.3 and annual P(DD >=30%) <10%.
+
+R135: evaluate only 14-23 December 2026, with prior history for warmup. No refitting. Before this lock, dates and symbol counts were checked. No R133 outcomes from this period were available to the original screen. Treat as post-cutoff historical replay, not live evidence. No parameter changes based on results.
