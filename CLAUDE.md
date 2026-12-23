@@ -856,7 +856,7 @@ shipped without the rebind and wrote real `trade_journal` rows to the live DB.
 Full write-up: [`outputs/2026-06-11_retrospective_and_plan.md`](outputs/2026-06-11_retrospective_and_plan.md)
 (Section 4).
 
-Four layers, all in `test/conftest.py` (layer 4 guards a different resource —
+Five layers, all in `test/conftest.py` (layer 4 guards a different resource —
 the `claude` CLI — but shares the same discipline: structural, not per-file):
 1. **Unconditional env redirect** at module top — every DB env var is repointed to
    a throwaway per-process `tempfile.mkdtemp()` dir *before* any `database.*`
@@ -891,6 +891,10 @@ the `claude` CLI — but shares the same discipline: structural, not per-file):
    into a green test. **Stub the client module**
    (`services.llm_agent_client.invoke_claude_agent` /
    `services.llm_review_client.invoke_claude_review`), never the consumer.
+5. **`Base.query` restore** (`_restore_base_query`, function-autouse) — puts back
+   every `database.*` module's `Base.query` after each test. Tests that swap it
+   with a plain assignment used to leave it on their dead temp DB, so a later
+   test wrote to one DB and read from another.
 
 Subdir conftests (e.g. `test/e2e/conftest.py`) may still `monkeypatch`-rebind
 individual modules to per-test temp DBs; that layers cleanly on top and is
