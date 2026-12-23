@@ -129,6 +129,10 @@ The chartink-mirror BUY rule's gates 2/8 (running cumvol > SMA50/SMA200 of FULL-
 
 [Research only](../BACKTEST_ROUND132_DYNAMIC_LONG_2026-12-23.md). No joint pass. Exploratory pair reached 57.99% combined minimum and 19.89% drawdown, failing at 12 bp per side.
 
+### R134 frozen R133 stress tests (2026-12-23)
+
+[Research only](../BACKTEST_ROUND134_R133_STRESS_2026-12-23.md). Walk-forward misses 50% in three years. Execution delays leave residual shares. No deployment.
+
 ### One-window "arithmetic" fixes on a no-edge signal do not survive the next month (R61 → R62, 2026-09-07)
 
 R61 framed hold-to-EOD and skip-11:00–13:00 on the simplified engine as cost arithmetic rather than curve-fitting ("the cut only needs midday edge below the 0.088% cost line"). One month of new live trades (82, 08-08 → 09-04) reversed both: hold-to-EOD went +₹11.4k → −₹15.3k, the combined fix +₹14.2k → −₹9.9k, and **every one of ~40 exit/entry/regime/side cells that was positive in R61's window was negative in the hold-out**. The IS/OOS sign flip on every cell is the fingerprint of a signal with no edge (R56: 1,177 trades, 0/14 green months) — on such a signal any rule that clears costs in one window is selecting that window's noise, however mechanical the justification sounds. **Rule for live-journal replays:** split by date into the window the idea was found in and everything after, report both, net of charges, with a placebo; a rule that is only "arithmetic" in one window is not arithmetic. Corollary reconfirmed: SHORT sides of top-loser screeners flip sign with the tape (R42/R56/R62 — +₹1.6k → −₹9.5k here as August's losers bounced), and the only overnight drift is LONG (R56/R62) and it lives in the opening print.
