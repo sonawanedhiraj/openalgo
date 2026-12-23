@@ -77,6 +77,10 @@ New reusable asset: `fo_bhavcopy_eod` in `historify.duckdb` (4.7M expired-option
 
 Across R30–R34 every *single-signal* strategy carrying a real edge fails the strict monthly cash-flow bar for the same structural reason: edge-bearing Indian F&O signals are **lumpy by construction** (top-2/3 sectors, pyramided winners, episodic reversions). Widening the universe 4.7x (R31) did not raise trade frequency. Market-neutralizing (R33) stripped out the directional sector edge that made the signal worth trading. Mean-reversion (R32) has no structural single-name edge to begin with. The *only* thing that cleared the strict bar (R34 V_BLD_B, Sharpe 1.41 / 70% green) was **portfolio-layer blending of 4 uncorrelated lumpy sleeves** — monthly consistency is manufactured at the portfolio layer, not discovered in a better single signal. Next lever is portfolio-layer construction, not another signal hunt.
 
+### R136 adaptive reinvestment (2026-12-24)
+
+[Research report](../BACKTEST_ROUND136_ADAPTIVE_REINVESTMENT_2026-12-24.md). Uncapped compounding failed exit checks. Capped results depend on liquidity and pauses. No deployment.
+
 ### Synthetic Black-Scholes pricing is systematically OPTIMISTIC for option BUYING (R36-real, 2026-06-09)
 
 Real-data Sharpe was 0.4-1.1 worse than synthetic BS-pricing on every variant. Synthetic used IV=RV×1.10; real market IV runs above realized vol because of the implied-volatility floor, and buyers pay it. **Implication: any prior round that used synthetic BS pricing for option BUYING (R8 PROMISING, R29 v2, R35) needs an "optimistic-pricing" caveat until re-tested with real bhavcopy.** Premium SELLING (R37/R38) is unaffected — those tests used real bhavcopy throughout. Backfilled asset: `index_options_eod` in `historify.duckdb` (1.64M rows, NIFTY+BANKNIFTY, 2022-01 -> 2026-06).
