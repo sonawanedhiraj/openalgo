@@ -1,0 +1,5 @@
+# R132 protocol before scoring
+
+Use R129 cash shorts unchanged on one INR 500,000 account, reset each January. Allocate remaining gross target capacity up to 2.5x to one or two ranked longs, excluding the short symbol. Also compare skipping short days. Use realized volume limits and costs as in R131. Compare standalone long and combined returns, worst within-year closed drawdown and fraction of strictly profitable months. Full hurdle for 2021-25 is long >30% and combined >50% every year, both worst drawdowns <20% and >65% months positive. Show 2026 separately.
+
+Select on 2021-23 with at least 15 standalone fills each year, all exits, and 26% margin reserve. Maximize smallest percentage-point cushion over the six performance thresholds (two annual minima, two drawdowns, two monthly tests with the two positive margin tests treated as eligibility gates). Break ties on combined annual minimum. Check 2024-25, partial 2026 and cost stresses separately. Full sample alternatives are descriptive only. Reused historical years are not pristine validation.
