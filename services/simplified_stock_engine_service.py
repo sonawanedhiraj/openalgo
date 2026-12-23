@@ -652,6 +652,17 @@ class SimplifiedStockEngineService:
             with self._lock:
                 self.engine.clear_pending_entry(signal.symbol)
             return
+        # Opt-in paper experiment. Evaluate after resolving the strategy mode.
+        if self.mode == MODE_SANDBOX and _env_bool("SIMPLIFIED_SANDBOX_SKIP_11_IST", False):
+            ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+            if dt.datetime.now(ist).hour == 11:
+                logger.info(
+                    "[SIMPLIFIED-SANDBOX] Skipping 11:00 IST hour entry for %s", signal.symbol
+                )
+                with self._lock:
+                    self.engine.clear_pending_entry(signal.symbol)
+                return
+
         # Stage-0 daily circuit breaker. Sits *before* the disabled-mode
         # short-circuit so disabled-mode tracing also respects the gate (so
         # an operator can see "engine would have skipped this anyway").
