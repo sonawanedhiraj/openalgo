@@ -325,6 +325,9 @@ def create_app(testing: bool = False):
     app.register_blueprint(futures_follow_bp)  # futures_follow_cap50 observability/control
     app.register_blueprint(cas_straddle_bp)  # cas_320_expiry_straddle control/config (#740)
     app.register_blueprint(cas_auction_reversal_bp)  # cas_auction_reversal (#752)
+    from strategies.r136.web import register as register_r136
+
+    register_r136(app, os.path.join(app.root_path, "db", "r136_paper.db"))
     app.register_blueprint(redbar_put_bp)  # redbar_put (Red Bar S1 via ITM puts)
     app.register_blueprint(results_gap_bp)  # results_gap (#841)
     app.register_blueprint(intraday_pullback_bp)  # intraday_pullback_top2 control/observability
@@ -1058,6 +1061,14 @@ def setup_environment(app):
                 logger.debug("CAS auction reversal service initialized")
             except Exception as e:
                 logger.error(f"Failed to initialize CAS auction reversal service: {e}")
+
+            try:
+                from services.historify_scheduler_service import get_historify_scheduler
+                from strategies.r136.web import schedule
+
+                schedule(app, get_historify_scheduler().scheduler)
+            except Exception:
+                logger.exception("R136 paper scheduler unavailable")
 
             # redbar_put — Red Bar setup 1 on F&O stocks, shorted by buying ITM
             # puts (09:20 day verdict, 5-minute signal scan, stock-based stop /
