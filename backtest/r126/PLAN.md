@@ -1,0 +1,7 @@
+# R126 | Put research plan for issue #855
+
+No cash cap. One full historical lot per eligible original R123 short. Do not rerank the universe when the winner lacks options. Use the R123 09:29 close and same-day NSE near-month listing, nearest strike (ties lower), then one and two listed strikes higher. Require both ITM strikes above spot. Exclude expiry day and mismatched adjusted prices (nearest strike >3% away), and verify legacy lots against Dhan trade-volume units. Match numeric strike throughout. Model a first entry print from 09:31 to 09:33. No quote interpolation.
+
+Compare underlying R123 exit, timed 30/60 minutes, 15:10 and premium stop/target pairs. Use 10/20/30% stops with 20/40/60% targets. First minute touch triggers sale at next traded open. Stop first on ambiguity. Compare no extra activity screen to at least 10 lots in 3 distinct minutes and 50 lots in 5 minutes during 09:15–09:29. Expiry windows (calendar days) 1+, 1–7, 8–14, 15+, 8+. Adverse premium spread 0, 0.5, 1, 1.47 and 2.18 percent round trip plus charges. Test exit delay and missing paths. Report one-lot notional, maximum drawdown and annual net.
+
+Select by 2024 net at 1.47% with at least 15 trades in 2024. Require at least 15 priced trades each year, each year positive, profitable after removing the largest trade each year and positive overall at 2.18%. Require no missing exits for a qualifying rule. Reject a result that relies on stale prices or one winner. Already explored universe. No untouched holdout and no deployment.
