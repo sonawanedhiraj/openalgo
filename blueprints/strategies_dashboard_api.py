@@ -253,6 +253,7 @@ _INTRADAY_PULLBACK_FOLDER = "intraday_pullback_top2"
 _CAS_STRADDLE_FOLDER = "cas_320_expiry_straddle"
 _CAS_AR_FOLDER = "cas_auction_reversal"
 _REDBAR_FOLDER = "redbar_put"
+_RESULTS_GAP_FOLDER = "results_gap"
 _SECTOR_FOLLOW_FOLDER = "sector_follow_cap5_vol"
 _VETO_ENABLED_STRATEGIES = {_SIMPLIFIED_ENGINE_FOLDER, _FUTURES_FOLLOW_FOLDER}
 
@@ -1420,28 +1421,38 @@ def _pnl_curve_cas_straddle(window_days: int | None) -> list[dict]:
 # ---------------------------------------------------------------------------
 # cas_auction_reversal (issue #752) — CNC bought in the closing auction, sold
 # T+1 09:16. P&L REALIZES on the exit day, so "today" and the curve key on the
-# IST date of ``exit_at``, never on the entry ``trade_date``.
+# IST date of ``exit_at``, never on the entry ``trade_date``. ``results_gap``
+# (#841) holds for days too and uses the same three helpers.
 # ---------------------------------------------------------------------------
 
 
-def _cas_ar_exit_date(r) -> str | None:
+def _multiday_journal(name: str):
+    """``(db module, trade model)`` of a strategy whose P&L realizes on the exit day."""
+    if name == _RESULTS_GAP_FOLDER:
+        from database import results_gap_db as mod
+
+        return mod, mod.ResultsGapTrade
+    from database import cas_auction_reversal_db as mod
+
+    return mod, mod.CasArTrade
+
+
+def _multiday_exit_date(r) -> str | None:
     if not r.exit_at:
         return None
     return (r.exit_at + timedelta(hours=5, minutes=30)).date().isoformat()
 
 
-def _cas_ar_stats() -> dict:
+def _multiday_stats(name: str) -> dict:
     """Open positions (bought, not yet sold), today's realized net P&L (exits
-    today) and last activity from ``cas_ar_trades`` via ``net_pnl_of_row``."""
+    today) and last activity via ``net_pnl_of_row``."""
+    mod, trade = _multiday_journal(name)
     try:
-        from database.cas_auction_reversal_db import CasArTrade, net_pnl_of_row
-        from database.cas_auction_reversal_db import db_session as car_session
-
         today_str = datetime.now(_IST).strftime("%Y-%m-%d")
-        rows = car_session.query(CasArTrade).all()
+        rows = mod.db_session.query(trade).all()
         open_pos = [r for r in rows if r.fill == "real" and r.status in ("placed", "open")]
-        exited_today = [r for r in rows if _cas_ar_exit_date(r) == today_str]
-        pnls = [net_pnl_of_row(r) for r in exited_today]
+        exited_today = [r for r in rows if _multiday_exit_date(r) == today_str]
+        pnls = [mod.net_pnl_of_row(r) for r in exited_today]
         last = max((r.created_at for r in rows if r.created_at), default=None)
         return {
             "open_positions": len(open_pos),
@@ -1450,11 +1461,13 @@ def _cas_ar_stats() -> dict:
                 1 for r in exited_today if r.status == "closed" and r.exit_price is None
             ),
             "last_trade_at": last.isoformat() if last else None,
-            "today_trade_count": sum(1 for r in rows if r.trade_date == today_str)
+            "today_trade_count": sum(
+                1 for r in rows if r.trade_date == today_str and r.status != "skipped"
+            )
             + len(exited_today),
         }
     except Exception:
-        logger.exception("Failed to aggregate cas_auction_reversal stats")
+        logger.exception("Failed to aggregate %s stats", name)
         return {
             "open_positions": 0,
             "today_net_pnl": 0.0,
@@ -1463,62 +1476,53 @@ def _cas_ar_stats() -> dict:
             "today_trade_count": 0,
         }
     finally:
-        try:
-            from database.cas_auction_reversal_db import db_session as car_session
-
-            car_session.remove()
-        except Exception:
-            pass
+        mod.db_session.remove()
 
 
-def _cas_ar_lifetime() -> dict[str, dict]:
+def _multiday_lifetime(name: str) -> dict[str, dict]:
     """Per-mode since-inception realized stats over closed REAL trades."""
-    capital = _snapshot_capital(_CAS_AR_FOLDER, "capital_inr")
+    mod, _trade = _multiday_journal(name)
+    capital = _snapshot_capital(name, "capital_inr")
 
     def _agg(rows: list) -> dict:
-        from database.cas_auction_reversal_db import net_pnl_of_row
-
-        pairs = [(r, net_pnl_of_row(r)) for r in rows]
+        pairs = [(r, mod.net_pnl_of_row(r)) for r in rows]
         pairs = [(r, p) for r, p in pairs if p is not None]
         pnls = [p for _r, p in pairs]
-        daily = [(_date_of_str(_cas_ar_exit_date(r) or r.trade_date), p) for r, p in pairs]
+        daily = [(_date_of_str(_multiday_exit_date(r) or r.trade_date), p) for r, p in pairs]
         return {**_lifetime_from_pnls(pnls), **compute_realized_metrics(daily, capital_inr=capital)}
 
     out = {"sandbox": _agg([]), "live": _agg([])}
     try:
-        from database.cas_auction_reversal_db import real_closed_rows
-
         buckets: dict[str, list] = {"sandbox": [], "live": []}
-        for r in real_closed_rows():
+        for r in mod.real_closed_rows():
             m = (r.mode or "").lower()
             if m in buckets:
                 buckets[m].append(r)
         out = {m: _agg(rs) for m, rs in buckets.items()}
     except Exception:
-        logger.exception("Failed to aggregate cas_auction_reversal lifetime stats")
+        logger.exception("Failed to aggregate %s lifetime stats", name)
     return out
 
 
-def _pnl_curve_cas_ar(window_days: int | None) -> list[dict]:
+def _pnl_curve_multiday(name: str, window_days: int | None) -> list[dict]:
     """Daily realized net P&L (closed real trades) keyed by the EXIT date."""
+    mod, _trade = _multiday_journal(name)
     try:
-        from database.cas_auction_reversal_db import net_pnl_of_row, real_closed_rows
-
         cutoff = (
             (datetime.now(_IST) - timedelta(days=window_days)).date().isoformat()
             if window_days
             else None
         )
         by_date: dict[str, float] = {}
-        for r in real_closed_rows():
-            p = net_pnl_of_row(r)
-            d = _cas_ar_exit_date(r)
+        for r in mod.real_closed_rows():
+            p = mod.net_pnl_of_row(r)
+            d = _multiday_exit_date(r)
             if p is None or d is None or (cutoff and d < cutoff):
                 continue
             by_date[d] = by_date.get(d, 0.0) + p
         return [{"date": d, "pnl": round(v, 2)} for d, v in sorted(by_date.items())]
     except Exception:
-        logger.exception("Failed to build pnl_curve for cas_auction_reversal")
+        logger.exception("Failed to build pnl_curve for %s", name)
         return []
 
 
@@ -1709,8 +1713,8 @@ def _build_summary(name: str) -> dict:
         stats = _intraday_pullback_stats()
     elif name == _CAS_STRADDLE_FOLDER:
         stats = _cas_straddle_stats()
-    elif name == _CAS_AR_FOLDER:
-        stats = _cas_ar_stats()
+    elif name in (_CAS_AR_FOLDER, _RESULTS_GAP_FOLDER):
+        stats = _multiday_stats(name)
     elif name == _REDBAR_FOLDER:
         stats = _redbar_stats()
 
@@ -1918,9 +1922,9 @@ def strategy_detail(name: str):
         }
         if lifetime["live"]["closed_trades"] > 0:
             performance["live"] = {**lifetime["live"]}
-    elif name == _CAS_AR_FOLDER:
-        stats = _cas_ar_stats()
-        lifetime = _cas_ar_lifetime()
+    elif name in (_CAS_AR_FOLDER, _RESULTS_GAP_FOLDER):
+        stats = _multiday_stats(name)
+        lifetime = _multiday_lifetime(name)
         performance["sandbox"] = {
             "open_positions": stats["open_positions"],
             "today_net_pnl": stats["today_net_pnl"],
@@ -2020,6 +2024,23 @@ def strategy_detail(name: str):
 
             recent_trades = [
                 {**_car_row(r), "side": "BUY", "price": r.entry_price} for r in _car_recent(50)
+            ]
+        except Exception:
+            logger.exception("Failed to fetch recent trades for %s", name)
+    elif name == _RESULTS_GAP_FOLDER:
+        try:
+            from database.results_gap_db import recent_trades as _rg_recent
+            from database.results_gap_db import trade_to_dict as _rg_row
+
+            recent_trades = [
+                {
+                    **_rg_row(r),
+                    "symbol": r.instrument or r.symbol,
+                    "side": r.action,
+                    "price": r.entry_price,
+                }
+                for r in _rg_recent(50)
+                if r.status != "skipped"
             ]
         except Exception:
             logger.exception("Failed to fetch recent trades for %s", name)
@@ -2262,8 +2283,8 @@ def pnl_curve(name: str):
         points = _pnl_curve_open15(window_days)
     elif name == _CAS_STRADDLE_FOLDER:
         points = _pnl_curve_cas_straddle(window_days)
-    elif name == _CAS_AR_FOLDER:
-        points = _pnl_curve_cas_ar(window_days)
+    elif name in (_CAS_AR_FOLDER, _RESULTS_GAP_FOLDER):
+        points = _pnl_curve_multiday(name, window_days)
     elif name == _REDBAR_FOLDER:
         points = _pnl_curve_redbar(window_days)
     # Other strategies: empty series (no journal yet)

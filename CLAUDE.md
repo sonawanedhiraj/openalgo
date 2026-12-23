@@ -2214,6 +2214,28 @@ Pre-registered live gate: `strategies/redbar_put/PLAN.md`.
 Tests: `test/test_redbar_put_service.py`, `test/test_redbar_put_blueprint.py`,
 `frontend/src/pages/strategies-dashboard/__tests__/RedbarPutCard.test.tsx`.
 
+**Sandbox strategy**: [`strategies/results_gap/`](strategies/results_gap/) — **trade the
+gap after quarterly results** on F&O stocks for up to three sessions (issue #841, R116–R118).
+`ResultsGapService` (`services/results_gap_service.py`): 09:20 arm reads NSE filings
+(`services/nse_results_feed.py`), a one-minute tick does rule A (09:30, down ≥ 5% → short),
+rule B (10:30, gap ≥ 3% still extending with NIFTY up over 20 sessions → with the gap) and
+all exits (7% stop, 2% cut at 15:10 on day 1, 15:14 on day 3), max 4 open. `vehicle` on the
+Settings card is `cash` | `futures` | `options`. Rules, each load-bearing:
+- **Cash never shorts:** a short signal in cash is recorded `skipped` / `cash_cannot_short`.
+  Options BUY a put for a short, so nothing is ever written.
+- **An open trade keeps the vehicle it was opened with**; the setting affects new entries only.
+- **All state is in `results_gap_*` tables**, `(seq_id, rule)` is unique and the row is written
+  BEFORE the order, so a restart neither repeats an entry nor forgets an exit (#624).
+- **Entries are never late** (5-minute window, then an alert); **exits always are sent**, next
+  morning if missed. Cash exits skip the book check (a CNC sale cannot short; shares sit in
+  holdings by then); a flat F&O book sends nothing, an unreadable one still exits (#497).
+- **P&L realizes on the exit day**; the dashboard shares `_multiday_*` with cas_auction_reversal.
+Config: single-row `results_gap_config`, no env seeds. API:
+`/results_gap/api/{status,config,trades,pause,resume}`. Replay of a past season through the
+real service: `backtest/results_gap/replay.py`. Suggested live gate: `strategies/results_gap/PLAN.md`.
+Tests: `test/test_results_gap_service.py` (incl. real sandbox round trips),
+`test/test_results_gap_blueprint.py`, `__tests__/ResultsGapCard.test.tsx`.
+
 ## Data freshness validation (sector_follow_cap5_vol)
 
 A durable guard against the class of failure that produced the 2026-05-29→06-10
