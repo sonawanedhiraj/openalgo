@@ -89,6 +89,10 @@ Iron condors with disciplined exits and tight strike selection produce real trad
 
 The textbook "roll the untested side when tested-delta hits 0.30" discipline manufactures a fresh directional breach risk (re-centered untested side, no longer delta-neutral). In whipsaw or vol-expansion, both sides breach → double-loss tail manufactured. Cosmetic-to-harmful on gap days specifically (0 of 13 gap-day prevents in audit). Net credit added by rolls is positive everywhere yet realized P&L falls.
 
+### R135 frozen R133 December replay (2026-12-23)
+
+[Research only](../BACKTEST_ROUND135_R133_HOLDOUT_2026-12-23.md). Six shorts, two winners. Smaller universe and no long evidence. No deployment.
+
 ### Scanner rule validation must verify against live .env, not code defaults (2026-06-09)
 
 Historical validation of the `fno_intraday_buy_chartink` rule used the 3.0% code default for the gap-up gate; the actual `.env` value is 1.5% (`CHARTINK_RULE_BUY_GAP_PCT=1.5`). Diagnosis was wrong on a real axis. Same lesson is now codified in [`docs/PARAMETER_LOG.md`](../docs/PARAMETER_LOG.md). When a task evaluates a rule with parameterized thresholds, always read the env override before walking through the rule logic.
