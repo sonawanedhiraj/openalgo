@@ -38,6 +38,10 @@ These parameters apply to ALL new strategy backtests unless overridden in the en
 
 ## Cross-Cutting Findings
 
+### R125 | Equity signals expressed through long options (#853)
+
+June-November 2026. On 442 matched stock trades, Dhan option premiums lost INR 12,167 after fees even without spread. An entry-first INR 20k cash simulation lost INR 14,387 over 53 trades at 1.47% round-trip spread. **Reject direct substitution.** [Report](../BACKTEST_ROUND125_STOCK_OPTIONS_2026-12-23.md).
+
 ### Bar-close-confirmed gates make trigger-level entries look-ahead (2026-07-19)
 
 If an entry gate needs the **completed** bar to confirm (bar volume, bar close vs a level, any full-bar statistic), the backtest entry price must be that bar's **close** (or the next bar's open) — pricing the entry at the intra-bar trigger level is **look-ahead**: the level printed *before the signal existed*. On volume-burst bars the artifact is large — R58's opening vol-breakout showed a mean adverse intra-bar drift of **+0.54%/trade (median +0.28%)**, bigger than the strategy's entire claimed edge (+0.38%). Fixing the convention flipped BOTH R58 legs from positive to REJECT (equity +0.378% → −0.163%/trade; options +₹91.7k → −₹160k full-history) and reconciled BS-priced options with real broker July results (sign-agreement 67% → 92%). Corollary for options overlays: the artifact is levered — the option premium at the trigger level vs at bar close can differ 10–30%, so a look-ahead equity entry becomes a much larger look-ahead option entry. Audit check for any breakout-style round: report `mean(entry_bar_close / trigger_level − 1)` signed by side; if it is comparable to the per-trade edge, the round is measuring its own look-ahead. (Round 58 calibration, issue #424.)
