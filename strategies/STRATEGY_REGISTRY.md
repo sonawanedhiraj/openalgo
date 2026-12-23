@@ -38,6 +38,10 @@ These parameters apply to ALL new strategy backtests unless overridden in the en
 
 ## Cross-Cutting Findings
 
+### R124 | Multiple trades on shared capital (#851)
+
+Historify 2024-01-01 to 2026-12-11, incomplete 2026. On INR 20k, adding up to two morning shorts under a shared INR 500 stop budget gained just INR 212 over one entry at 5 bp per side. None of 119 policies was profitable every year at 10 bp. **Keep one entry for research.** [Report](../BACKTEST_ROUND124_SHARED_CAPITAL_2026-12-23.md).
+
 ### Bar-close-confirmed gates make trigger-level entries look-ahead (2026-07-19)
 
 If an entry gate needs the **completed** bar to confirm (bar volume, bar close vs a level, any full-bar statistic), the backtest entry price must be that bar's **close** (or the next bar's open) — pricing the entry at the intra-bar trigger level is **look-ahead**: the level printed *before the signal existed*. On volume-burst bars the artifact is large — R58's opening vol-breakout showed a mean adverse intra-bar drift of **+0.54%/trade (median +0.28%)**, bigger than the strategy's entire claimed edge (+0.38%). Fixing the convention flipped BOTH R58 legs from positive to REJECT (equity +0.378% → −0.163%/trade; options +₹91.7k → −₹160k full-history) and reconciled BS-priced options with real broker July results (sign-agreement 67% → 92%). Corollary for options overlays: the artifact is levered — the option premium at the trigger level vs at bar close can differ 10–30%, so a look-ahead equity entry becomes a much larger look-ahead option entry. Audit check for any breakout-style round: report `mean(entry_bar_close / trigger_level − 1)` signed by side; if it is comparable to the per-trade edge, the round is measuring its own look-ahead. (Round 58 calibration, issue #424.)
