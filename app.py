@@ -92,6 +92,7 @@ from blueprints.react_app import (  # Import React frontend blueprint
     serve_react_app,
 )
 from blueprints.redbar_put import redbar_put_bp  # redbar_put control/observability
+from blueprints.results_gap import results_gap_bp  # results_gap control/settings (#841)
 from blueprints.sandbox import sandbox_bp  # Import the sandbox blueprint
 from blueprints.scanner_api import scanner_api_bp  # In-house scanner browser API (Tier 1)
 from blueprints.search import search_bp
@@ -325,6 +326,7 @@ def create_app(testing: bool = False):
     app.register_blueprint(cas_straddle_bp)  # cas_320_expiry_straddle control/config (#740)
     app.register_blueprint(cas_auction_reversal_bp)  # cas_auction_reversal (#752)
     app.register_blueprint(redbar_put_bp)  # redbar_put (Red Bar S1 via ITM puts)
+    app.register_blueprint(results_gap_bp)  # results_gap (#841)
     app.register_blueprint(intraday_pullback_bp)  # intraday_pullback_top2 control/observability
     app.register_blueprint(open15_bp)  # open15_vol_breakout control/observability
     app.register_blueprint(mode_status_bp)  # Stage-0 mode resolver status endpoint
@@ -1068,6 +1070,17 @@ def setup_environment(app):
                 logger.debug("Red Bar put service initialized")
             except Exception as e:
                 logger.error(f"Failed to initialize Red Bar put service: {e}")
+
+            # results_gap (#841) — trades F&O stocks that gap after quarterly results,
+            # in cash, futures or options (Settings card). Sandbox by default; the
+            # /strategies toggle is the only way live.
+            try:
+                from services.results_gap_service import init_results_gap_service
+
+                init_results_gap_service()
+                logger.debug("Results gap service initialized")
+            except Exception as e:
+                logger.exception(f"Failed to initialize results gap service: {e}")
 
             # Scanner-vs-Chartink EOD comparison (retires the Cowork-side
             # "scanner-vs-chartink-daily-comparison" scheduled task). Registers a

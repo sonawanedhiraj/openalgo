@@ -1023,3 +1023,103 @@ export async function getRedbarCurve(date?: string): Promise<RedbarCurveResponse
   )
   return res.data.data
 }
+
+// ---------------------------------------------------------------------------
+// results_gap — trades stocks that gap after quarterly results (issue #841)
+// ---------------------------------------------------------------------------
+
+export type ResultsGapVehicle = 'cash' | 'futures' | 'options'
+
+export interface ResultsGapNumbers {
+  max_open: number
+  lots: number
+  cash_per_trade_inr: number
+  itm_steps: number
+  min_oi_lots: number
+  rule_a_gap_pct: number
+  rule_b_gap_pct: number
+  day1_cut_pct: number
+  stop_pct: number
+}
+
+export type ResultsGapConfig = ResultsGapNumbers & { vehicle: ResultsGapVehicle }
+
+export interface ResultsGapConfigResponse {
+  vehicles: ResultsGapVehicle[]
+  defaults: ResultsGapConfig
+  bounds: Record<keyof ResultsGapNumbers, { min: number; max: number; integer: boolean }>
+  override: (Partial<ResultsGapConfig> & { updated_at?: string | null }) | null
+  effective: ResultsGapConfig
+}
+
+export interface ResultsGapFiling {
+  id: number
+  symbol: string
+  announced_at: string
+  url: string | null
+  ref_price: number | null
+  nifty_trend_pct: number | null
+  price_0930: number | null
+  move_pct: number | null
+  price_1030: number | null
+  signal: 'A' | 'B' | null
+  note: string | null
+}
+
+export interface ResultsGapTrade {
+  id: number
+  trade_date: string
+  symbol: string
+  rule: 'A' | 'B'
+  side: 'LONG' | 'SHORT'
+  vehicle: ResultsGapVehicle
+  move_pct: number | null
+  instrument: string | null
+  action: 'BUY' | 'SELL' | null
+  quantity: number | null
+  entry_price: number | null
+  exit_price: number | null
+  exit_date: string | null
+  exit_pending: string | null
+  exit_reason: string | null
+  net_pnl: number | null
+  status: string
+  reason: string | null
+  stock_move_pct?: number | null
+}
+
+export interface ResultsGapStatus {
+  trade_date: string
+  mode: string
+  paused: boolean
+  day: {
+    armed_at: string | null
+    rule_a_at: string | null
+    rule_b_at: string | null
+    note: string | null
+  } | null
+  filings: ResultsGapFiling[]
+  positions: ResultsGapTrade[]
+  config: ResultsGapConfig
+}
+
+const RESULTS_GAP_BASE = '/results_gap/api'
+
+async function getResultsGap<T>(path: string): Promise<T> {
+  const res = await webClient.get<{ status: string; data: T }>(`${RESULTS_GAP_BASE}/${path}`)
+  return res.data.data
+}
+
+export const getResultsGapStatus = () => getResultsGap<ResultsGapStatus>('status')
+export const getResultsGapConfig = () => getResultsGap<ResultsGapConfigResponse>('config')
+export const getResultsGapTrades = () => getResultsGap<ResultsGapTrade[]>('trades?limit=30')
+
+export async function saveResultsGapConfig(
+  values: Partial<Record<keyof ResultsGapConfig, number | string | null>>
+): Promise<ResultsGapConfigResponse> {
+  const res = await webClient.post<{ status: string; data: ResultsGapConfigResponse }>(
+    `${RESULTS_GAP_BASE}/config`,
+    values
+  )
+  return res.data.data
+}

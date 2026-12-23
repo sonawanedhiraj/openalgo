@@ -2686,6 +2686,29 @@ ran in the 15:30-17:00 periodic window).
   recording are correctness behaviour with no flag.
 - **History:** 2026-09-19 — introduced by issue #740.
 
+## `results_gap_config` — UI-only tunables of `results_gap` (issue #841, 2026-12-22)
+
+- **What:** the single-row table behind the Settings card on `/strategies/results_gap`.
+  No env vars. A NULL field uses the default in `services/results_gap_service.DEFAULTS`.
+  A save applies to the next entry or exit check. Out-of-range values are refused.
+
+  | Field | Bounds | Default | Meaning |
+  |---|---|---|---|
+  | `vehicle` | cash / futures / options | futures | what new trades use; cash skips sell signals |
+  | `max_open` | 1–20 | 4 | open trades at once |
+  | `lots` | 1–10 | 1 | futures and options size |
+  | `cash_per_trade_inr` | 5,000–25,00,000 | 1,00,000 | cash size |
+  | `itm_steps` | 0–5 | 3 | option strikes in the money |
+  | `min_oi_lots` | 0–5,000 | 500 | skip options below this open interest; 0 = off |
+  | `rule_a_gap_pct` | 1–20 | 5 | fall that triggers a short at 09:30 |
+  | `rule_b_gap_pct` | 1–20 | 3 | gap that rule B follows at 10:30 |
+  | `day1_cut_pct` | 0–10 | 2 | close on day 1 at 15:10 if this far against; 0 = off |
+  | `stop_pct` | 0–20 | 7 | close at any time if this far against; 0 = off |
+
+- **Also new:** `NOTIFY_RESULTS_GAP` (default true), its Telegram messages.
+- **Why these values:** R118 stop-loss and open-trade tests (issue #834).
+- **History:** 2026-12-22, introduced by issue #841.
+
 ## Other tunables (placeholder — populate as discovered)
 
 The following are known tunables that should be cataloged in subsequent commits

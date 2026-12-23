@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0",
+  "mode": "sandbox",
+  "deployable": true,
+  "strategy_name": "results_gap",
+  "classification": "3-session trade with the gap after quarterly results, F&O stocks, in cash, futures or options",
+  "source": "R116-R118 (issue #834), built in issue #841",
+  "tunables": {
+    "vehicle": "futures",
+    "max_open": 4,
+    "lots": 1,
+    "cash_per_trade_inr": 100000,
+    "itm_steps": 3,
+    "min_oi_lots": 500,
+    "rule_a_gap_pct": 5.0,
+    "rule_b_gap_pct": 3.0,
+    "day1_cut_pct": 2.0,
+    "stop_pct": 7.0
+  },
+  "capital_inr": 1180000,
+  "parity_target": {
+    "window": "2022-01-13..2026-11-18, futures, 1 lot, max 4 open",
+    "n_trades": 302,
+    "win_rate_pct": 58.9,
+    "net_pnl_inr": 1847911.0,
+    "max_dd_pct": -15.3,
+    "capital_base_inr": 1180000,
+    "entry_convention": "stock price at 09:30 or 10:30, 0.25% slippage per side",
+    "win_definition": "net of charges and slippage > 0",
+    "source": "docs/research/strategy/news_event_study/2026-12-22_r118_results_gap_search.md",
+    "caveat": "Rules were chosen on the same years. Futures were priced from the stock."
+  },
+  "llm_context": "results_gap trades F&O stocks that gap after quarterly results filed outside market hours. It shorts a 5% fall at 09:30, or at 10:30 follows a gap of 3% or more that has kept moving while NIFTY is up over 20 sessions. Trades last up to three sessions.",
+  "live_gate": "Operator decision. Suggested: two results seasons and 40 closed sandbox trades with net P&L above zero and slippage within 0.25% per side."
+}
