@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 import pandas as pd
 
-from .runner import IST, tick
+from .runner import IST
 
 
 class MinuteFeed:
@@ -75,12 +75,15 @@ class MinuteFeed:
         from services.scanner_service import get_scanner_service
 
         scanner = get_scanner_service()
-        state = book.access()
+        from .live import run
+        from .routing import selected
+
+        state = selected(book.access())
         if scanner is not None:
             scanner.paper_minute_observer = (
                 self.ingest if state["enabled"] or state["current"] else None
             )
-        tick(book, self.connection)
+        run(book, self.connection)
 
 
 class LocalMarket:
@@ -91,7 +94,18 @@ class LocalMarket:
 
         self.path = str(path)
         self.cache = duckdb.connect()
-        self.refresh()
+        self.ready = False
+        self.warm()
+
+    def warm(self):
+        import duckdb
+
+        if self.ready:
+            return
+        try:
+            self.refresh()
+        except duckdb.IOException:
+            self.ready = False
 
     def refresh(self):
         import duckdb
@@ -104,6 +118,7 @@ class LocalMarket:
         self.cache.register("snapshot", frame)
         self.cache.execute("create or replace table market_data as select * from snapshot")
         self.cache.unregister("snapshot")
+        self.ready = True
 
     @contextmanager
     def open(self):
@@ -112,6 +127,8 @@ class LocalMarket:
         try:
             conn = duckdb.connect(self.path, read_only=True)
         except duckdb.IOException:
+            if not self.ready:
+                raise ValueError("Historify is locked. Waiting for warmup data.") from None
             conn = self.cache.cursor()
         with conn:
             yield conn

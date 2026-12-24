@@ -544,7 +544,7 @@ export default function StrategiesDashboardIndex() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" size="sm" asChild>
-            <a href="/r136/">R136 sandbox</a>
+            <a href="/r136/">R136 controls</a>
           </Button>
           <LLMHealthChip />
           {lastUpdated && (

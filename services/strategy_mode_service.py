@@ -183,6 +183,25 @@ def flip_mode(
     Never raises. A truly unexpected failure (audit DB down, etc.) returns
     ``accepted=False`` with ``error_message`` set.
     """
+    if strategy_name == "r136" and target_mode in ("live", "sandbox"):
+        from strategies.r136.routing import switch
+
+        try:
+            return switch(
+                target_mode, lambda: _apply_mode(strategy_name, target_mode, flipped_by, notes)
+            )
+        except Exception:
+            logger.exception("R136 mode guard unavailable")
+            return FlipOutcome(
+                False,
+                strategy_name,
+                target_mode,
+                blockers=["R136 ledger unavailable. Verify mode before retrying."],
+            )
+    return _apply_mode(strategy_name, target_mode, flipped_by, notes)
+
+
+def _apply_mode(strategy_name, target_mode, flipped_by, notes):
     # Validate input first — preflight will catch this too, but a hard guard
     # here lets the caller distinguish "bad input" from "preflight blocked".
     if not strategy_name:

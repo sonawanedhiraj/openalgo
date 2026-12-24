@@ -59,9 +59,7 @@ def fill(r, tape, equity, risk, c):
     k = r.stage
     stop = c.trailing_stop if k == c.recovery_minutes else c.stop
     target = c.long_target if buy else c.short_target
-    budget = min(c.tier_fraction * r.level, risk / stop) * equity
-    if not buy and r.level == c.high_tier and marks[k] > marks[k - 1] * (1 + c.confirmation):
-        budget = 0
+    budget = budget_for(r, equity, risk, c, marks)
     desired = int(budget / marks[k - 1])
     start = c.exit_minute
     filled = closed = gross = fees = received = peak = slip = adverse = 0
@@ -79,9 +77,7 @@ def fill(r, tape, equity, risk, c):
             raw = qty * (b.open + b.close + b.high + b.low) / 4
             slip += raw * bp / 10000
             value = raw * (1 + (-bp if sale else bp) / 10000)
-            fees += (1 + c.gst) * (
-                min(c.brokerage_cap, c.brokerage * value) + c.turnover_fee * value
-            ) + value * (c.sell_tax if sale else c.buy_tax)
+            fees += fees_for(c, value, sale)
             if adding:
                 filled += qty
                 gross += value
@@ -126,3 +122,19 @@ def fill(r, tape, equity, risk, c):
         "budget": budget,
         "room": adverse - c.margin * max(budget, gross),
     }
+
+
+def budget_for(r, equity, risk, c, marks):
+    buy = r.side == "long"
+    k = r.stage
+    stop = c.trailing_stop if k == c.recovery_minutes else c.stop
+    budget = min(c.tier_fraction * r.level, risk / stop) * equity
+    if not buy and r.level == c.high_tier and marks[k] > marks[k - 1] * (1 + c.confirmation):
+        budget = 0
+    return budget
+
+
+def fees_for(c, value, sale):
+    return (1 + c.gst) * (
+        min(c.brokerage_cap, c.brokerage * value) + c.turnover_fee * value
+    ) + value * (c.sell_tax if sale else c.buy_tax)
