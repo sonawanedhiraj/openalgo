@@ -1,0 +1,30 @@
+HOLDOUT 1: 2026 real Dhan puts
+ALL taken 460 priced 453 still not_fetched 0
+  ALL real5            n 453 net     36486 mean     81 win 40.2% ex3    -86460 DD  -178770 green5/12 t 0.23
+  ALL real10           n 453 net    -64267 mean   -142 win 39.7% ex3   -185743 DD  -239837 green5/12 t-0.41
+  ALL real20           n 453 net   -265773 mean   -587 win 36.4% ex3   -384309 DD  -385849 green4/12 t-1.70
+A taken 244 priced 242 still not_fetched 0
+  A real5              n 242 net    -31629 mean   -131 win 41.7% ex3    -82305 DD  -164249 green5/12 t-0.35
+  A real10             n 242 net    -85121 mean   -352 win 40.5% ex3   -134601 DD  -181440 green5/12 t-0.96
+  A real20             n 242 net   -192104 mean   -794 win 38.8% ex3   -239192 DD  -247917 green4/12 t-2.19
+    months {'01': 55731, '02': -16765, '03': 26553, '04': -18975, '05': -30773, '06': 28209, '07': 35550, '08': 2754, '09': -52465, '10': -13040, '11': -55763, '12': -46136}
+B taken 78 priced 78 still not_fetched 0
+  B real5              n  78 net    -40798 mean   -523 win 42.3% ex3    -86604 DD  -126516 green6/12 t-0.68
+  B real10             n  78 net    -60139 mean   -771 win 42.3% ex3   -104134 DD  -136357 green6/12 t-1.00
+  B real20             n  78 net    -98821 mean  -1267 win 39.7% ex3   -139195 DD  -156040 green6/12 t-1.67
+    months {'01': 27569, '02': 7007, '03': 1560, '04': -10585, '05': 6565, '06': 24343, '07': 4783, '08': -30441, '09': -7324, '10': -28472, '11': -30658, '12': -24487}
+C taken 133 priced 132 still not_fetched 0
+  C real5              n 132 net     37428 mean    284 win 44.7% ex3    -20547 DD   -90012 green5/12 t 0.49
+  C real10             n 132 net      6117 mean     46 win 44.7% ex3    -50418 DD   -95996 green5/12 t 0.08
+  C real20             n 132 net    -56504 mean   -428 win 43.2% ex3   -110161 DD  -107965 green5/12 t-0.75
+    months {'01': 38982, '02': -12827, '03': -1099, '04': -10725, '05': -36733, '06': 18186, '07': 43255, '08': 27399, '09': 24816, '10': -19740, '11': -55763, '12': -9634}
+D taken 134 priced 133 still not_fetched 0
+  D real5              n 133 net      8545 mean     64 win 43.6% ex3    -48422 DD   -82084 green5/12 t 0.12
+  D real10             n 133 net    -21596 mean   -162 win 41.4% ex3    -77515 DD   -90613 green5/12 t-0.29
+  D real20             n 133 net    -81878 mean   -616 win 39.8% ex3   -135703 DD  -137658 green5/12 t-1.11
+    months {'01': 56088, '02': -20195, '03': 574, '04': -4596, '05': -54596, '06': -2367, '07': 17220, '08': -24033, '09': 65867, '10': 23999, '11': -56869, '12': -22685}
+E taken 101 priced 101 still not_fetched 0
+  E real5              n 101 net     -6190 mean    -61 win 42.6% ex3    -56465 DD   -97258 green8/12 t-0.10
+  E real10             n 101 net    -31821 mean   -315 win 41.6% ex3    -80378 DD  -102630 green6/12 t-0.50
+  E real20             n 101 net    -83082 mean   -823 win 36.6% ex3   -128892 DD  -122138 green4/12 t-1.31
+    months {'01': 11924, '02': -2420, '03': 2077, '04': -6811, '05': 3145, '06': 14610, '07': 37033, '08': -173, '09': 7001, '10': -20235, '11': -50175, '12': -27798}
