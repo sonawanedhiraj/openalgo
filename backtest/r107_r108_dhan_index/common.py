@@ -62,3 +62,13 @@ def slip_buy(p: float, s: float) -> float:
 
 def slip_sell(p: float, s: float) -> float:
     return max(0.0, p - max(p * s, 0.05)) if s > 0 else p
+
+
+def official_daily(u: str) -> pd.DataFrame:
+    """Official daily H/L/C for an index (Dhan daily bars; see fetch_dhan_index_daily.py)."""
+    d = pd.read_csv(HERE / "dhan_index_daily.csv")
+    d = d[d.symbol == u]
+    return pd.DataFrame(
+        {"H": d.high.values, "L": d.low.values, "C": d.close.values},
+        index=pd.to_datetime(d.date).dt.date.values,
+    )

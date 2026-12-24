@@ -9,7 +9,8 @@ from utils.config import *  # noqa
 
 tok = get_access_token()
 fr = []
-for name, sid in {"NIFTY": "13", "SENSEX": "51"}.items():
+# usage: fetch_dhan_index_daily.py <out.csv> <from> <to> NAME=secId ...
+for name, sid in (a.split("=") for a in sys.argv[4:]):
     r = httpx.post(
         "https://api.dhan.co/v2/charts/historical",
         json={
@@ -18,8 +19,8 @@ for name, sid in {"NIFTY": "13", "SENSEX": "51"}.items():
             "instrument": "INDEX",
             "expiryCode": 0,
             "oi": False,
-            "fromDate": "2026-01-01",
-            "toDate": "2026-12-19",
+            "fromDate": sys.argv[2],
+            "toDate": sys.argv[3],
         },
         headers={"access-token": tok},
         timeout=30,
