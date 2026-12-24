@@ -174,6 +174,8 @@ export interface RecentTrade {
   charges_inr?: number | null
   net_pnl?: number | null
   margin_inr?: number | null
+  /** redbar_put: option premium paid (entry fill price x filled quantity) */
+  capital_inr?: number | null
   mode: string
   status: string
   entry_date: string

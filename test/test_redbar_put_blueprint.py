@@ -91,6 +91,25 @@ def test_trades_and_days_reads(client):
     assert days[0]["tradeable"] is True and days[0]["config"] == {"max_trades": 5}
 
 
+def test_trade_capital_is_the_premium_paid_on_real_fills_only(client):
+    c, state = client
+    state["session_ok"] = True
+    common = {"mode": "sandbox", "trade_date": "2026-12-18", "quantity": 6150}
+    rdb.record_trade(
+        symbol="FILLED", status="closed", fill="real", entry_price=5.23, entry_qty=6150, **common
+    )
+    rdb.record_trade(symbol="PENDING", status="placed", fill="real", **common)
+    rdb.record_trade(
+        symbol="PAPER", status="rejected", fill="paper", entry_price=5.23, entry_qty=6150, **common
+    )
+    rows = c.get("/redbar_put/api/trades?date=2026-12-18").get_json()["data"]
+    assert {r["symbol"]: r["capital_inr"] for r in rows} == {
+        "FILLED": 32164.5,
+        "PENDING": None,
+        "PAPER": None,
+    }
+
+
 def test_arm_runs_with_the_saved_config():
     rdb.save_config({"min_body_pct": 2.0, "max_trades": 2})
     now = datetime(2026, 12, 2, 9, 20, 20, tzinfo=IST)
