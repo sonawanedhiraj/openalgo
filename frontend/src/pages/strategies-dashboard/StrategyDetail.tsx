@@ -2218,6 +2218,42 @@ export default function StrategyDetailPage() {
       {/* Active overrides */}
       <OverridesBanner overrides={data.active_overrides} />
 
+      {data.guide && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle>{data.guide.title}</CardTitle>
+            <p className="text-sm">{data.guide.summary}</p>
+            <p className="text-xs text-muted-foreground">{data.guide.context}</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ol className="grid gap-3 lg:grid-cols-3">
+              {data.guide.entries.map((entry, i) => (
+                <li className="rounded-lg bg-muted/50 p-4 text-sm" key={entry.title}>
+                  <h3 className="font-semibold">
+                    <span className="mr-2 text-primary">{i + 1}.</span>
+                    {entry.title}
+                  </h3>
+                  <p className="mt-2 text-muted-foreground">{entry.text}</p>
+                </li>
+              ))}
+            </ol>
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium text-primary">
+                Stock selection, position sizing, exits and reinvestment
+              </summary>
+              <dl className="mt-4 space-y-3">
+                {data.guide.details.map((item) => (
+                  <div key={item.title}>
+                    <dt className="font-medium">{item.title}</dt>
+                    <dd className="text-muted-foreground">{item.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </CardContent>
+        </Card>
+      )}
+
       {/* LLM control (issue #266 Phase 2) */}
       <LLMControlCard data={data} />
 

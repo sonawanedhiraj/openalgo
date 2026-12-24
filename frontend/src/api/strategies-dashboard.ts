@@ -214,6 +214,13 @@ export interface StrategyDetail {
   llm_veto_enabled: boolean
   deployable: boolean
   version: string
+  guide?: {
+    title: string
+    summary: string
+    context: string
+    entries: { title: string; text: string }[]
+    details: { title: string; text: string }[]
+  }
   config_snapshot: Record<string, unknown>
   active_overrides: ActiveOverride[]
   health: StrategyHealth

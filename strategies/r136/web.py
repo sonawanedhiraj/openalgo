@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import Blueprint, Flask, abort, jsonify, redirect, render_template, request, url_for
 
+from .guide import describe
 from .runner import Book, configure, tick
 from .settings import DEFAULTS, GROUPS, MODES
 
@@ -29,6 +30,7 @@ def register(app, path, local=False):
         return render_template(
             "r136.html",
             s=view(root),
+            guide=describe(view(root)["settings"], mode(root)),
             groups=GROUPS,
             modes=MODES,
             error=error,
