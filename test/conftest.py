@@ -202,6 +202,33 @@ def _isolate_databases():
 
 
 # --------------------------------------------------------------------------- #
+# Layer 5 - ``Base.query`` swaps never outlive the test that made them.
+#
+# Many tests point one ``database.*`` module at their own temp DB with
+# ``monkeypatch.setattr(mod, "db_session", ...)`` plus a plain
+# ``mod.Base.query = ...``. monkeypatch restores the session; nothing restored
+# the query, so every later test wrote through the shared DB and read from the
+# dead temp one (sandbox orders refused with "Funds not initialized").
+# --------------------------------------------------------------------------- #
+@pytest.fixture(autouse=True)
+def _restore_base_query():
+    """Put back each declarative Base's own ``query`` after every test."""
+    bases = {
+        base
+        for name, module in list(sys.modules.items())
+        if name.startswith("database.")
+        and isinstance(base := getattr(module, "Base", None), type)
+        and "query" in vars(base)
+    }
+    # vars(), not getattr: reading ``Base.query`` runs the descriptor and raises.
+    saved = [(base, vars(base)["query"]) for base in bases]
+    yield
+    for base, query in saved:
+        if vars(base).get("query") is not query:
+            base.query = query
+
+
+# --------------------------------------------------------------------------- #
 # Layer 4 — no test may spawn the real ``claude`` CLI (issue #632).
 #
 # ``services/llm_review_client.py`` and ``services/llm_agent_client.py`` run

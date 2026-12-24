@@ -77,6 +77,10 @@ New reusable asset: `fo_bhavcopy_eod` in `historify.duckdb` (4.7M expired-option
 
 Across R30–R34 every *single-signal* strategy carrying a real edge fails the strict monthly cash-flow bar for the same structural reason: edge-bearing Indian F&O signals are **lumpy by construction** (top-2/3 sectors, pyramided winners, episodic reversions). Widening the universe 4.7x (R31) did not raise trade frequency. Market-neutralizing (R33) stripped out the directional sector edge that made the signal worth trading. Mean-reversion (R32) has no structural single-name edge to begin with. The *only* thing that cleared the strict bar (R34 V_BLD_B, Sharpe 1.41 / 70% green) was **portfolio-layer blending of 4 uncorrelated lumpy sleeves** — monthly consistency is manufactured at the portfolio layer, not discovered in a better single signal. Next lever is portfolio-layer construction, not another signal hunt.
 
+### R136 adaptive reinvestment (2026-12-24)
+
+[Research report](../BACKTEST_ROUND136_ADAPTIVE_REINVESTMENT_2026-12-24.md). Uncapped compounding failed exit checks. Capped results depend on liquidity and pauses. No deployment.
+
 ### Synthetic Black-Scholes pricing is systematically OPTIMISTIC for option BUYING (R36-real, 2026-06-09)
 
 Real-data Sharpe was 0.4-1.1 worse than synthetic BS-pricing on every variant. Synthetic used IV=RV×1.10; real market IV runs above realized vol because of the implied-volatility floor, and buyers pay it. **Implication: any prior round that used synthetic BS pricing for option BUYING (R8 PROMISING, R29 v2, R35) needs an "optimistic-pricing" caveat until re-tested with real bhavcopy.** Premium SELLING (R37/R38) is unaffected — those tests used real bhavcopy throughout. Backfilled asset: `index_options_eod` in `historify.duckdb` (1.64M rows, NIFTY+BANKNIFTY, 2022-01 -> 2026-06).
@@ -124,6 +128,10 @@ Tested the "trade the stocks in the news" thesis end-to-end before building any 
 ### The BUY-mirror's full-day volume gate is selectivity disguised as latency (R48, 2026-07-07)
 
 The chartink-mirror BUY rule's gates 2/8 (running cumvol > SMA50/SMA200 of FULL-day volumes) are the last gate to clear on 89.8% of PASS days (median +145 min after the rest of the stack; median first-PASS 13:30 IST). A time-of-day-adjusted gate (`cumvol >= K×f(t)×SMA`) recovers ~2h and +0.7pp/signal on true-PASS days — but the added fires are 1:1 negative-EV morning spike-then-fades in both halves at every K, and the junk *worsens* as the early-relative-volume bar rises. Two durable lessons: (1) forcing running volume to beat a full-day average is a de facto "sustained volume trend day" filter — removing it for latency destroys the selection; (2) **extreme early relative-volume surges are anti-selective on the screened F&O universe too**, extending R43's news-smallcap finding. Any latency fix must be a *second tier* (early-watch/pre-arm), not a gate replacement. Also: live first-PASS timestamps on app-restart days are boot-clamped, not gate-timing evidence (the NAUKRI-11:35 anecdote was partly the 11:30:58 restart). Report: `docs/research/strategy/screener/2026-07-07_r48_time_of_day_volume_gate.md`.
+
+### R132 | Dynamic longs (#867, 2026-12-23)
+
+[Research only](../BACKTEST_ROUND132_DYNAMIC_LONG_2026-12-23.md). No joint pass. Exploratory pair reached 57.99% combined minimum and 19.89% drawdown, failing at 12 bp per side.
 
 ### One-window "arithmetic" fixes on a no-edge signal do not survive the next month (R61 → R62, 2026-09-07)
 
