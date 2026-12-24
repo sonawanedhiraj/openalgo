@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## R136 paper strategy
+
+See strategies/r136/README.md and LEARNINGS.md. The /r136/ panel controls a sandbox-only ledger. Never route these simulated fills through a broker.
+
 ## Strategy Registry — Read First When User Mentions "Trading Strategy"
 
 The canonical record of every strategy tested in this project lives at

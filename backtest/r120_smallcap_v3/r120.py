@@ -1,7 +1,7 @@
 # ruff: noqa: C901, PLR0912, PLR0915
 """R120 small-cap breakout version 3: R119 engine plus parked idle cash (rules: PREREGISTRATION.md).
 
-  uv run python r120.py prep | search
+uv run python r120.py prep | search
 """
 
 from __future__ import annotations
@@ -30,9 +30,16 @@ def prep() -> None:
     SUB.mkdir(exist_ok=True)
     idx = json.load(open(MAT / "index.json"))
     dates, syms = pd.to_datetime(idx["dates"]), np.array(idx["syms"])
-    fund = pd.read_parquet(ROOT / "panel.parquet", columns=["symbol", "fund"]).groupby("symbol").fund.any()
+    fund = (
+        pd.read_parquet(ROOT / "panel.parquet", columns=["symbol", "fund"])
+        .groupby("symbol")
+        .fund.any()
+    )
     fund = fund.reindex(syms).to_numpy(bool) | np.isin(syms, list(BAD))
-    g = {k: np.load(MAT / f"{k}.npy", mmap_mode="r") for k in ("value", "eq", "bebz", "close", "locked")}
+    g = {
+        k: np.load(MAT / f"{k}.npy", mmap_mode="r")
+        for k in ("value", "eq", "bebz", "close", "locked")
+    }
     month = pd.Series(dates).dt.to_period("M")
     ends = np.where(month.ne(month.shift(-1)).to_numpy())[0]
     mem = {b: np.zeros(g["eq"].shape, bool) for b in BANDS}
@@ -47,24 +54,49 @@ def prep() -> None:
         rank = np.full(len(syms), 10**6)
         o = np.where(eq)[0][np.argsort(-medv[eq])]
         rank[o] = np.arange(1, len(o) + 1)
-        ok = eq & ~g["bebz"][lo : e + 1].any(0) & (g["close"][e] >= (20 if OLD else 50)) & (g["locked"][lo : e + 1].sum(0) < 3)
+        ok = (
+            eq
+            & ~g["bebz"][lo : e + 1].any(0)
+            & (g["close"][e] >= (20 if OLD else 50))
+            & (g["locked"][lo : e + 1].sum(0) < 3)
+        )
         for b, (a, z) in BANDS.items():
             floor = 1e6 if OLD or b == "micro" else 5e6
             mem[b][e + 1 : ends[k + 1] + 1] = ok & (rank > a) & (rank <= z) & (medv >= floor)
     for b, mm in mem.items():
         cols = np.where(mm.any(0))[0]
-        d = {k: np.asarray(np.load(MAT / f"{k}.npy", mmap_mode="r")[:, cols]) for k in
-             ("aopen", "ahigh", "alow", "aclose", "fclose", "ret63", "ret126", "ath", "locked")}
+        d = {
+            k: np.asarray(np.load(MAT / f"{k}.npy", mmap_mode="r")[:, cols])
+            for k in (
+                "aopen",
+                "ahigh",
+                "alow",
+                "aclose",
+                "fclose",
+                "ret63",
+                "ret126",
+                "ath",
+                "locked",
+            )
+        }
         hi = pd.DataFrame(d["ahigh"]).ffill()
         prior = hi.shift(1).rolling(250, min_periods=250).max().to_numpy()
         d["hh"] = d["aclose"] > prior
         d["member"] = mm[:, cols]
         ac = d["fclose"]
-        d["last"] = np.array([np.where(~np.isnan(d["aclose"][:, j]))[0][-1] for j in range(len(cols))])
+        d["last"] = np.array(
+            [np.where(~np.isnan(d["aclose"][:, j]))[0][-1] for j in range(len(cols))]
+        )
         del ac
         d.pop("ahigh")
         np.savez(SUB / f"{b}.npz", dates=dates.to_numpy(), syms=syms[cols].astype(str), **d)
-        print(b, len(cols), "symbols; median members", int(np.median(d["member"].sum(1)[1000:])), flush=True)
+        print(
+            b,
+            len(cols),
+            "symbols; median members",
+            int(np.median(d["member"].sum(1)[1000:])),
+            flush=True,
+        )
 
 
 def load(band: str) -> dict:
@@ -77,7 +109,13 @@ def load(band: str) -> dict:
     for t in range(len(x)):
         on = x[t] > ma[t] * (0.98 if on else 1.02)
         d["park"][t] = on
-    d["vol"] = pd.DataFrame(d["fclose"]).pct_change(fill_method=None).rolling(126).std().to_numpy(np.float32)
+    d["vol"] = (
+        pd.DataFrame(d["fclose"])
+        .pct_change(fill_method=None)
+        .rolling(126)
+        .std()
+        .to_numpy(np.float32)
+    )
     b = pd.Series(d["bench"])
     d["up"] = (b > b.rolling(200).mean()).to_numpy()
     return d
@@ -104,12 +142,30 @@ def bench(d: dict, slip: float = 0.0025) -> np.ndarray:
     return eq
 
 
-def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0025, cash_y=0.05,
-        start="2008-01-01", end="2026-12-31", seed=None, cap0=2e6, rank="mom", oseed=0, park=False) -> dict:
+def run(
+    d: dict,
+    entry="ath",
+    s0=0.10,
+    tr=0.15,
+    size="pyr",
+    filt=False,
+    slip=0.0025,
+    cash_y=0.05,
+    start="2008-01-01",
+    end="2026-12-31",
+    seed=None,
+    cap0=2e6,
+    rank="mom",
+    oseed=0,
+    park=False,
+) -> dict:
     rng = np.random.default_rng(seed) if seed is not None else None
     org = np.random.default_rng(oseed)
     dates = d["dates"]
-    t0, t1 = int(dates.searchsorted(pd.Timestamp(start))), int(dates.searchsorted(pd.Timestamp(end), "right"))
+    t0, t1 = (
+        int(dates.searchsorted(pd.Timestamp(start))),
+        int(dates.searchsorted(pd.Timestamp(end), "right")),
+    )
     ao, al, ac, fc, lock = d["aopen"], d["alow"], d["aclose"], d["fclose"], d["locked"]
     base = {"flat5": 0.05, "flat10": 0.10, "pyr": 0.05, "flat33": 1 / 30, "flat25": 0.025}[size]
     bc, sc = 1 + STAT + slip, 1 - STAT - slip
@@ -119,12 +175,15 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
     equity = cap0
     for t in range(t0, t1):
         gap = (dates[t] - dates[t - 1]).days / 365
-        was, now = park and d["park"][t - 3], park and d["park"][t - 2]  # ordered next day, at its closing NAV
+        was, now = (
+            park and d["park"][t - 3],
+            park and d["park"][t - 2],
+        )  # ordered next day, at its closing NAV
         cash *= (d["bench"][t] / d["bench"][t - 1] - 0.01 * gap) if now else 1 + cash_y * gap
         if was != now and t > t0:
             cash *= 1 - STAT - slip
         cash0 = cash
-        o, l, c = ao[t], al[t], ac[t]
+        o, low, c = ao[t], al[t], ac[t]
         for j, p in list(pos.items()):  # opens: exits held over from a locked day, then adds
             if np.isnan(o[j]) or lock[t, j]:
                 continue
@@ -144,7 +203,16 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
             if j in pos or np.isnan(o[j]) or lock[t, j] or cash < amt:
                 continue
             cash -= amt
-            pos[j] = dict(px=o[j], sh=amt / (o[j] * bc), cost=amt, hi=o[j], n=1, add=0, out=False, t=t)
+            pos[j] = {
+                "px": o[j],
+                "sh": amt / (o[j] * bc),
+                "cost": amt,
+                "hi": o[j],
+                "n": 1,
+                "add": 0,
+                "out": False,
+                "t": t,
+            }
         for j, p in list(pos.items()):
             if np.isnan(c[j]):
                 if t >= d["last"][j]:
@@ -152,7 +220,7 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
                     cash += trades[-1]["proceeds"]
                 continue
             stop = max(p["px"] * (1 - s0), p["hi"] * (1 - tr))
-            if l[j] <= stop:
+            if low[j] <= stop:
                 if lock[t, j]:
                     p["out"] = True
                 else:
@@ -170,8 +238,13 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
                 pool = np.where(d["member"][t] & ~np.isnan(c))[0]
                 q = rng.choice(pool, min(len(q), len(pool)), replace=False)
             elif len(q):
-                mo, vo = np.nan_to_num(d["ret126"][t, q], nan=-9), np.nan_to_num(d["vol"][t, q], nan=9)
-                key = {"mom": -mo, "lowvol": vo, "riskadj": -mo / vo, "rand": org.random(len(q))}[rank]
+                mo, vo = (
+                    np.nan_to_num(d["ret126"][t, q], nan=-9),
+                    np.nan_to_num(d["vol"][t, q], nan=9),
+                )
+                key = {"mom": -mo, "lowvol": vo, "riskadj": -mo / vo, "rand": org.random(len(q))}[
+                    rank
+                ]
                 q = q[np.argsort(key)]
             queue = [j for j in q if j not in pos]
         if now:
@@ -182,23 +255,39 @@ def run(d: dict, entry="ath", s0=0.10, tr=0.15, size="pyr", filt=False, slip=0.0
     for j in list(pos):
         sell(pos, trades, d, j, fc[t1 - 1, j], t1 - 1, "end", sc)
     ix = dates[t0:t1]
-    return dict(eq=pd.Series(eq, ix), inv=pd.Series(inv, ix), tr=pd.DataFrame(trades))
+    return {"eq": pd.Series(eq, ix), "inv": pd.Series(inv, ix), "tr": pd.DataFrame(trades)}
 
 
 def sell(pos, trades, d, j, px, t, why, sc) -> None:
     p = pos.pop(j)
     pr = p["sh"] * px * sc
-    trades.append(dict(sym=d["syms"][j], d_in=d["dates"][p["t"]], d_out=d["dates"][t], entry=float(p["px"]),
-                       exit=float(px), n=p["n"], cost=p["cost"], proceeds=pr, pnl=pr - p["cost"],
-                       ret=pr / p["cost"] - 1, days=t - p["t"], why=why))
+    trades.append(
+        {
+            "sym": d["syms"][j],
+            "d_in": d["dates"][p["t"]],
+            "d_out": d["dates"][t],
+            "entry": float(p["px"]),
+            "exit": float(px),
+            "n": p["n"],
+            "cost": p["cost"],
+            "proceeds": pr,
+            "pnl": pr - p["cost"],
+            "ret": pr / p["cost"] - 1,
+            "days": t - p["t"],
+            "why": why,
+        }
+    )
 
 
 def st(e: pd.Series, a="2008", z="2026") -> dict:
     e = e[a:z].dropna()
     r = e.pct_change().dropna()
     y = (e.index[-1] - e.index[0]).days / 365.25
-    return dict(cagr=(e.iloc[-1] / e.iloc[0]) ** (1 / y) - 1, sharpe=r.mean() / r.std() * 252**0.5,
-                dd=(e / e.cummax() - 1).min())
+    return {
+        "cagr": (e.iloc[-1] / e.iloc[0]) ** (1 / y) - 1,
+        "sharpe": r.mean() / r.std() * 252**0.5,
+        "dd": (e / e.cummax() - 1).min(),
+    }
 
 
 _D: dict = {}
@@ -221,20 +310,62 @@ def one(kw: dict) -> dict:
         per |= {"oos": ("2021", "2026"), "all": ("2008", "2026")}
     for k, (a, z) in per.items():
         s, bb = st(r["eq"], a, z), st(b, a, z)
-        row |= {f"{k}_cagr": s["cagr"], f"{k}_b": bb["cagr"], f"{k}_sh": s["sharpe"], f"{k}_bsh": bb["sharpe"],
-                f"{k}_dd": s["dd"], f"{k}_bdd": bb["dd"]}
+        row |= {
+            f"{k}_cagr": s["cagr"],
+            f"{k}_b": bb["cagr"],
+            f"{k}_sh": s["sharpe"],
+            f"{k}_bsh": bb["sharpe"],
+            f"{k}_dd": s["dd"],
+            f"{k}_bdd": bb["dd"],
+        }
     tr = r["tr"]
-    return row | dict(inv=r["inv"].mean(), n=len(tr), win=(tr.pnl > 0).mean(), hold=tr.days.median())
+    return row | {
+        "inv": r["inv"].mean(),
+        "n": len(tr),
+        "win": (tr.pnl > 0).mean(),
+        "hold": tr.days.median(),
+    }
 
 
 def search() -> None:
-    g = [dict(entry=e, s0=0.10, tr=t, size=z, filt=True, rank="lowvol", park=p, end="2020-12-31")
-         for e, t, z, p in itertools.product(("ath", "hh"), (0.25, 0.30, 0.35), ("flat33", "flat25"), (True, False))]
+    g = [
+        {
+            "entry": e,
+            "s0": 0.10,
+            "tr": t,
+            "size": z,
+            "filt": True,
+            "rank": "lowvol",
+            "park": p,
+            "end": "2020-12-31",
+        }
+        for e, t, z, p in itertools.product(
+            ("ath", "hh"), (0.25, 0.30, 0.35), ("flat33", "flat25"), (True, False)
+        )
+    ]
     with ProcessPoolExecutor(4, initializer=init, initargs=("small",)) as ex:
         r = pd.DataFrame(ex.map(one, g, chunksize=3))
     r = r.sort_values("is_cagr", ascending=False)
     r.to_csv(OUT / "search.csv", index=False)
-    print(r[["entry", "tr", "size", "park", "tr_cagr", "va_cagr", "is_cagr", "is_sh", "is_dd", "inv", "n"]].round(3).to_string(index=False))
+    print(
+        r[
+            [
+                "entry",
+                "tr",
+                "size",
+                "park",
+                "tr_cagr",
+                "va_cagr",
+                "is_cagr",
+                "is_sh",
+                "is_dd",
+                "inv",
+                "n",
+            ]
+        ]
+        .round(3)
+        .to_string(index=False)
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R136 · Paper portfolio</title><link rel="stylesheet" href="{{ url_for('r136.static',filename='panel.css') }}">
+<script defer src="{{ url_for('r136.static',filename='panel.js') }}"></script></head>
+<body><main>
+<header><b>OPENALGO &nbsp; / &nbsp; R136</b><span class="pill">● &nbsp; SANDBOX ONLY</span></header>
+<h1>Profit reinvestment</h1>
+<p id="status">{{ s.status }} · {{ s.heartbeat or 'No heartbeat' }}</p>
+<section class="stats">{% for label,amount in [('Total wealth',s.account.cash+s.account.bank),('Trading cash',s.account.cash),('Withdrawals',s.account.bank),('Sizing capital',s.account.size)] %}
+<div>{{ label }}<strong class="amount">₹{{ '{:,.2f}'.format(amount) }}</strong></div>{% endfor %}</section>
+<p id="quote">Checking quote feed…</p><p id="position">{{ s.current.pick if s.current else 'No pending paper trade' }}</p>
+<aside><b>Backtest recommendation · 50% monthly</b>
+<p>₹5 lakh grew to ₹54.26 lakh including withdrawals. Annualized growth was 49.05%. Wealth drawdown reached 13.96% and trading account drawdown reached 22.33%.</p>
+Adaptive monthly with a ₹25 lakh ceiling reached ₹58.91 lakh but paused in 74.23% of simulated paths. Both variants failed tighter liquidity tests. Historical simulation, 2021 through 23 Dec 2026. No broker orders or real withdrawals.</aside>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revision" value="{{ s.revision }}">
+{% if error %}<p role="alert">{{ error }}. Settings unchanged.</p>{% elif request.args.get('saved') %}<p>Settings saved.</p>{% endif %}
+<h2>Paper strategy</h2>
+<label><input type="checkbox" name="enabled" {% if s.enabled %}checked{% endif %}> Enable new paper entries</label>
+<p>Changes apply to new decisions. Open positions keep their original settings. A drawdown pause requires review. Disabling entries keeps exits running.</p>
+<label>Reinvestment model<select name="mode">{% for mode in modes %}<option {% if mode==s.settings.mode %}selected{% endif %}>{{ mode }}</option>{% endfor %}</select></label>
+<p>Enter rates as fractions (0.025 = 2.5%). Ceiling in rupees, 0 for uncapped. Partial monthly uses Retain. Adaptive monthly uses the three drawdown bands. Fixed keeps original sizing. Minute 0 is 09:15 IST.</p>
+{% for name,fields in groups.items() %}
+<details {% if loop.index<=2 %}open{% endif %}><summary>{{ name }}</summary><section>
+{% for key,default in fields.items() %}<label>{{ key.replace('_',' ')|capitalize }}
+<input name="{{ key }}" required value="{{ s.settings[key] }}" {% if default is number %}type="number" step="{{ 1 if default is integer else 'any' }}" min="0"{% endif %} {% if key=='capital' and (s.history or s.current) %}readonly{% endif %}></label>{% endfor %}
+</section></details>{% endfor %}
+<footer><button>Save sandbox settings</button><a href="./">Reload ledger</a></footer></form>
+<h2>Paper ledger</h2>
+<div class="table"><table><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Shares</th><th>Fees</th><th>Slippage</th><th>Net ₹</th></tr>
+{% for row in s.history|reverse %}<tr><td>{{ row.date }}</td><td>{{ row.symbol }}</td><td>{{ row.side }}</td><td>{{ row.qty }}</td><td>{{ row.fee|round(2) }}</td><td>{{ row.slip|round(2) }}</td><td>{{ row.net|round(2) }}</td></tr>{% else %}<tr><td colspan="7">No settled signals yet</td></tr>{% endfor %}</table></div>
+</main></body></html>
