@@ -1342,6 +1342,12 @@ class ScannerService:
             return
         _mark_live_tick()  # issue #675 — tick-granular heartbeat for the heal ladder
         self.aggregator.on_tick(symbol, tick)
+        observer = getattr(self, "paper_minute_observer", None)
+        if observer is not None and _exchange == "NSE":
+            try:
+                observer(symbol, tick)
+            except Exception:
+                logger.exception("Paper minute observer failed for %s", symbol)
         builder_15m = self._bar_15m_history.get(symbol)
         if builder_15m is not None:
             builder_15m.on_tick(tick)
