@@ -1,9 +1,9 @@
 # ruff: noqa: E741, C901, PLR0912, PLR0915
 """R112 step 3: small-cap ATH breakout portfolio backtest (rules: PREREGISTRATION.md, issue #823).
 
-  uv run python backtest/r112_smallcap_ath/r112_backtest.py prep      # matrices + universe
-  uv run python backtest/r112_smallcap_ath/r112_backtest.py run       # primary + variants
-  uv run python backtest/r112_smallcap_ath/r112_backtest.py placebo N # random-entry placebo
+uv run python backtest/r112_smallcap_ath/r112_backtest.py prep      # matrices + universe
+uv run python backtest/r112_smallcap_ath/r112_backtest.py run       # primary + variants
+uv run python backtest/r112_smallcap_ath/r112_backtest.py placebo N # random-entry placebo
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def prep() -> None:
     si = pd.Index(syms).get_indexer(p.symbol)
     shape = (len(dates), len(syms))
 
-    def mat(col, dtype=np.float32, fill=np.nan):
+    def mat(p, di, si, col, dtype=np.float32, fill=np.nan):
         m = np.full(shape, fill, dtype=dtype)
         m[di, si] = p[col].to_numpy().astype(dtype)
         return m
@@ -46,7 +46,7 @@ def prep() -> None:
         np.save(MAT / f"{k}.npy", a)
 
     for c in ("aopen", "ahigh", "alow", "aclose", "close", "value"):
-        save(c, mat(c))
+        save(c, mat(p, di, si, c))
     b = np.zeros(shape, bool)
     b[di, si] = ((p.high == p.low) & (p.qty > 0)).to_numpy()
     save("locked", b)
@@ -72,7 +72,9 @@ def prep() -> None:
     prior_max = np.maximum.accumulate(hi, axis=0)
     del hi
     prior_max = np.vstack([np.full((1, shape[1]), -np.inf, np.float32), prior_max[:-1]])
-    nprior = np.vstack([np.zeros((1, shape[1]), np.int32), np.cumsum(traded, axis=0, dtype=np.int32)[:-1]])
+    nprior = np.vstack(
+        [np.zeros((1, shape[1]), np.int32), np.cumsum(traded, axis=0, dtype=np.int32)[:-1]]
+    )
     save("prior_ath", np.where(np.isfinite(prior_max), prior_max, np.nan).astype(np.float32))
     save("ath", traded & (nprior >= 750) & (aclose > prior_max))
     del prior_max, nprior, aclose
@@ -99,7 +101,8 @@ def prep() -> None:
             & (ntr >= 54)
             & ~mats["bebz"][lo : e + 1].any(0)
             & (mats["close"][e] >= 50)
-            & (rank > 150) & (rank <= 750)
+            & (rank > 150)
+            & (rank <= 750)
             & (medv >= 5e6)
             & (mats["locked"][lo : e + 1].sum(0) < 3)
         )
@@ -107,8 +110,10 @@ def prep() -> None:
         member[e + 1 : nxt + 1] = ok
         uni_log.append((str(dser[e].date()), int(ok.sum())))
     save("member", member)
-    json.dump({"dates": [str(pd.Timestamp(d).date()) for d in dates], "syms": list(syms)},
-              open(MAT / "index.json", "w"))
+    json.dump(
+        {"dates": [str(pd.Timestamp(d).date()) for d in dates], "syms": list(syms)},
+        open(MAT / "index.json", "w"),
+    )
     pd.DataFrame(uni_log, columns=["month_end", "n"]).to_csv(OUT / "universe_size.csv", index=False)
     print("prep done", shape, "universe size median", int(np.median([n for _, n in uni_log])))
 
@@ -201,10 +206,21 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
         p = pos.pop(j)
         proceeds = p.shares * px * sell_c
         cash += proceeds
-        trades.append(dict(sym=m.syms[j], d_in=str(m.dates[p.d0].date()), d_out=str(m.dates[t].date()),
-                           entry=p.entry, exit=px, tranches=p.tranches, cost=p.cost,
-                           pnl=proceeds - p.cost, ret=proceeds / p.cost - 1, why=why,
-                           days=t - p.d0))
+        trades.append(
+            {
+                "sym": m.syms[j],
+                "d_in": str(m.dates[p.d0].date()),
+                "d_out": str(m.dates[t].date()),
+                "entry": p.entry,
+                "exit": px,
+                "tranches": p.tranches,
+                "cost": p.cost,
+                "pnl": proceeds - p.cost,
+                "ret": proceeds / p.cost - 1,
+                "why": why,
+                "days": t - p.d0,
+            }
+        )
 
     def buy(j, px, amt, t, first):
         nonlocal cash
@@ -221,7 +237,7 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
         return True
 
     for t in range(t0, D):
-        o_row, h_row, l_row, c_row = aopen[t], ahigh[t], alow[t], aclose[t]
+        o_row, _h_row, l_row, c_row = aopen[t], ahigh[t], alow[t], aclose[t]
         # 1) opens: queued entries and adds
         for j in pending_entry:
             if j in pos or np.isnan(o_row[j]):
@@ -288,7 +304,11 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
             idx = np.where(sig)[0]
             if rng is not None:
                 pool = np.where(member[t] & ~np.isnan(c_row))[0]
-                idx = rng.choice(pool, size=min(len(idx), len(pool)), replace=False) if len(idx) else idx
+                idx = (
+                    rng.choice(pool, size=min(len(idx), len(pool)), replace=False)
+                    if len(idx)
+                    else idx
+                )
             idx = [j for j in idx if j not in pos]
             idx.sort(key=lambda j: -np.nan_to_num(ret126[t, j], nan=-9))
             if cfg.entry == "E1":
@@ -297,7 +317,7 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
                 for j in idx:
                     if j not in watch:
                         watch[j] = (float(prior_ath[t, j]), t + 30)
-                for j, (lvl, exp) in list(watch.items()):
+                for j, (lvl, _exp) in list(watch.items()):
                     if not np.isnan(c_row[j]) and c_row[j] < lvl * 0.90:
                         watch.pop(j)
         # mark to market
@@ -308,8 +328,12 @@ def run(cfg: Cfg, m: M, ew: np.ndarray | None = None) -> dict:
         close_pos(j, float(fclose[D - 1, j]), D - 1, "end")
     eq = pd.Series(equity[t0:], index=m.dates[t0:])
     exposure = 1 - cash_arr[t0:] / equity[t0:]
-    return dict(cfg=cfg, equity=eq, trades=pd.DataFrame(trades),
-                exposure=pd.Series(exposure, index=m.dates[t0:]))
+    return {
+        "cfg": cfg,
+        "equity": eq,
+        "trades": pd.DataFrame(trades),
+        "exposure": pd.Series(exposure, index=m.dates[t0:]),
+    }
 
 
 def stats(eq: pd.Series) -> dict:
@@ -317,12 +341,19 @@ def stats(eq: pd.Series) -> dict:
     yrs = (eq.index[-1] - eq.index[0]).days / 365.25
     r = eq.pct_change().dropna()
     dd = (eq / eq.cummax() - 1).min()
-    return dict(cagr=(eq.iloc[-1] / eq.iloc[0]) ** (1 / yrs) - 1,
-                sharpe=r.mean() / r.std() * np.sqrt(252) if r.std() > 0 else np.nan, maxdd=dd)
+    return {
+        "cagr": (eq.iloc[-1] / eq.iloc[0]) ** (1 / yrs) - 1,
+        "sharpe": r.mean() / r.std() * np.sqrt(252) if r.std() > 0 else np.nan,
+        "maxdd": dd,
+    }
 
 
-SPLITS = {"train": ("2008-01-01", "2016-12-31"), "validate": ("2017-01-01", "2020-12-31"),
-          "holdout": ("2021-01-01", "2026-12-31"), "full": ("2008-01-01", "2026-12-31")}
+SPLITS = {
+    "train": ("2008-01-01", "2016-12-31"),
+    "validate": ("2017-01-01", "2020-12-31"),
+    "holdout": ("2021-01-01", "2026-12-31"),
+    "full": ("2008-01-01", "2026-12-31"),
+}
 
 
 def report(name: str, eq: pd.Series, bench: pd.Series) -> dict:
@@ -333,7 +364,9 @@ def report(name: str, eq: pd.Series, bench: pd.Series) -> dict:
         row[f"{s}_cagr"] = st["cagr"]
         row[f"{s}_xs"] = st["cagr"] - sb["cagr"]
         if s == "full":
-            row.update(sharpe=st["sharpe"], b_sharpe=sb["sharpe"], maxdd=st["maxdd"], b_maxdd=sb["maxdd"])
+            row.update(
+                sharpe=st["sharpe"], b_sharpe=sb["sharpe"], maxdd=st["maxdd"], b_maxdd=sb["maxdd"]
+            )
     ye = eq.resample("YE").last().pct_change()
     yb = bench.resample("YE").last().pct_change()
     yy = pd.DataFrame({"s": ye, "b": yb}).dropna()
@@ -351,11 +384,16 @@ def main() -> None:
     bench = pd.Series(ew, index=m.dates)
     if sys.argv[1] == "run":
         cfgs = [Cfg()]
-        cfgs += [Cfg(name="E2_P1_X1", entry="E2"), Cfg(name="E1_P0_X1", pyramid=False),
-                 Cfg(name="E1_P1_X2", exit="X2"), Cfg(name="E1_P1_X3", exit="X3"),
-                 Cfg(name="E1_P1_X1_nopump", pump_filter=False),
-                 Cfg(name="E1_P1_X1_S", gate="S"), Cfg(name="E1_P1_X1_R", gate="R"),
-                 Cfg(name="E1_P1_X1_slip50", slip=0.005)]
+        cfgs += [
+            Cfg(name="E2_P1_X1", entry="E2"),
+            Cfg(name="E1_P0_X1", pyramid=False),
+            Cfg(name="E1_P1_X2", exit="X2"),
+            Cfg(name="E1_P1_X3", exit="X3"),
+            Cfg(name="E1_P1_X1_nopump", pump_filter=False),
+            Cfg(name="E1_P1_X1_S", gate="S"),
+            Cfg(name="E1_P1_X1_R", gate="R"),
+            Cfg(name="E1_P1_X1_slip50", slip=0.005),
+        ]
         if len(sys.argv) > 2:
             cfgs = [c for c in cfgs if c.name in sys.argv[2].split(",")]
         rows = []
@@ -365,8 +403,13 @@ def main() -> None:
             res["trades"].to_csv(OUT / f"trades_{c.name}.csv", index=False)
             r = report(c.name, res["equity"], bench)
             tr = res["trades"]
-            r.update(exposure=float(res["exposure"].mean()), trades=len(tr), win=(tr.pnl > 0).mean(), avg_ret=tr.ret.mean(),
-                     med_days=tr.days.median())
+            r.update(
+                exposure=float(res["exposure"].mean()),
+                trades=len(tr),
+                win=(tr.pnl > 0).mean(),
+                avg_ret=tr.ret.mean(),
+                med_days=tr.days.median(),
+            )
             rows.append(r)
             print(pd.Series(r).to_string(), flush=True)
         bench.to_csv(OUT / "bench_ew.csv")
