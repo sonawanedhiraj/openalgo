@@ -1806,6 +1806,18 @@ def strategy_detail(name: str):
     version_log = _load_version_log(name)
     backtest_refs = _list_backtest_refs(name)
 
+    guide = None
+    if name == "r136":
+        from flask import current_app
+
+        from strategies.r136.guide import describe
+        from strategies.r136.routing import selected
+
+        book = current_app.extensions.get("r136")
+        if book is not None:
+            root = book.access()
+            guide = describe(selected(root)["settings"], root.get("route", "sandbox"))
+
     # 3-column performance data.
     # NB: `or {}` (not a .get default) — a config_snapshot with an explicit
     # `"parity_target": null` returns None from .get and crashed the endpoint
@@ -2248,6 +2260,7 @@ def strategy_detail(name: str):
                 # on the React detail page (issue #430: requirements must be
                 # REACHABLE from the strategies section, not URL-only).
                 "console_url": config.get("console_url"),
+                **({"guide": guide} if guide else {}),
             },
         }
     )

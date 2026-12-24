@@ -1,5 +1,6 @@
 {
   "strategy_name": "r136",
+  "console_url": "/r136/",
   "mode": "sandbox",
   "deployable": true,
   "classification": "Intraday NSE reversal with configurable reinvestment",

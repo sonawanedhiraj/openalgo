@@ -3,7 +3,13 @@
 <script defer src="{{ url_for('r136.static',filename='panel.js') }}"></script></head>
 <body data-route="{{ route }}"><main>
 <header><b>OPENALGO &nbsp; / &nbsp; R136</b><span class="pill">● &nbsp; {{ "SANDBOX ONLY" if local else route|upper }}</span></header>
-<h1>Profit reinvestment</h1>
+<h1>{{ guide.title }}</h1>
+<p>{{ guide.summary }}</p>
+<details class="guide"><summary>How R136 trades</summary>
+<p>{{ guide.context }}</p>
+<ol>{% for entry in guide.entries %}<li><b>{{ entry.title }}</b><p>{{ entry.text }}</p></li>{% endfor %}</ol>
+{% for item in guide.details %}<b>{{ item.title }}</b><p>{{ item.text }}</p>{% endfor %}
+</details>
 {% if not local %}
 <form method="post" action="{{ url_for('r136.execution') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
