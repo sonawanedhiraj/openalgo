@@ -19,3 +19,10 @@ Run (from this directory):
 
 R108 also reads `cas_straddle_sessions` from `db/openalgo.db` (read-only URI) for the cross-check.
 Outputs go to `out/`.
+
+## R109 (issue #817): the same DD rules on BANKNIFTY and SENSEX
+
+    # from the main repo, one Dhan client at a time:
+    PYTHONPATH=. uv run python <this dir>/fetch_dhan_index_1m_year.py <this dir>/dhan_index_1m_2026.parquet 2025-12-01 2026-12-18 BANKNIFTY=25 SENSEX=51
+    # then here:
+    PYTHONIOENCODING=utf-8 uv run --project <main repo> python r109_dd_bnf_sensex.py
