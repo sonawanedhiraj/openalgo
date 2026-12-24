@@ -68,7 +68,7 @@ def configure(s, body):
     s.update(settings=values, enabled=body["enabled"], revision=s["revision"] + 1)
 
 
-def advance(s, db, now):
+def advance(s, db, now, execute=None):
     today = now.date().isoformat()
     day = pd.Timestamp(today)
     minute = now.hour * 60 + now.minute - 555
@@ -137,6 +137,12 @@ def advance(s, db, now):
         SimpleNamespace(m=m, open=o, high=h, low=low, close=p, volume=v)
         for m, o, h, low, p, v in cur["bars"]
     ]
+    if execute:
+        if len(tape) != end:
+            s["status"] = "Missing minute data. Review live position."
+            return
+        execute(s, r, tape, minute, c)
+        return
     z = fill(r, tape, a["size"], cur["risk"], c)
     cur["fill"] = z
     if len(tape) < end:

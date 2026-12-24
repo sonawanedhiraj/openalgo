@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## R136 paper strategy
+## R136 execution modes
 
-See strategies/r136/README.md and LEARNINGS.md. The /r136/ panel controls a sandbox-only ledger. Never route these simulated fills through a broker.
+See strategies/r136/README.md and LEARNINGS.md. The integrated /r136/ panel defaults to Sandbox. Live requires the standard strategy flip and separate entry activation. The standalone host always stays paper-only.
 
 ## Strategy Registry — Read First When User Mentions "Trading Strategy"
 
