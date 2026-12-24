@@ -1030,3 +1030,7 @@ in-band cross-process channel. Tests: `test/test_broker_session_auto_reconnect.p
 - `docs/SIMPLIFIED_ENGINE_HANDOFF.md` — engine integration context
 - `docs/COWORK_SESSION_LEARNINGS.md` — Cowork-specific learnings, webhook IDs
 - `audit/README.md` — read-only scheduled-task policy + `proposed_fixes.jsonl` schema
+
+## R136 execution modes
+
+Authenticated /r136/ and dashboard toggles use strategy_mode_service.flip_mode. R136 serializes preflight and switching with the strategy ledger, blocks unresolved decisions and disables entries on changes. MinuteFeed invokes live.run for integrated scheduling. The sandbox branch uses runner.advance and simulated fills. Live uses broker.py with OpenAlgo mode, order, status, tradebook and position services. The isolated host schedules runner.tick directly and has no live endpoints. See strategies/r136/README.md.
