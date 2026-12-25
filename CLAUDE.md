@@ -3366,6 +3366,8 @@ default `True`) so uncommitted code edits surface on the next restart.
 
 ## Cowork / AI Agent Operational Learnings
 
+For scheduled VM startup, downtime and Zerodha login checks, use the [OpenAlgo VM skill](docs/skills/openalgo-vm/SKILL.md).
+
 For detailed session learnings including login flows, Zerodha quirks, API endpoints,
 webhook IDs, monitoring procedures, and daily workflow checklists, see:
 [docs/COWORK_SESSION_LEARNINGS.md](docs/COWORK_SESSION_LEARNINGS.md)
